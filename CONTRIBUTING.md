@@ -17,14 +17,15 @@ If you are here to suggest a feature, first create an issue if it does not alrea
 If you have been assigned to fix an issue or develop a new feature, please follow these steps to get started:
 
 - Fork this repository
-- Install dependencies by running `$ yarn`
-- Link `quran/api-js` locally by running `$ yarn link`
-- Auto-build files as you edit by running `$ yarn start`
-- For SDK-local smoke commands and local docs workflow, use `packages/api/README.md#local-development`
-- Implement your changes and tests to files in the `src/` directory and corresponding test files
-- To run examples, follow their individual directions. Usually this is just `$ yarn && yarn start`.
-- To run examples using your local build, link to the local `@quranjs/api` by running `$ yarn link @quranjs/api` from the example's directory
-- Document your changes in the appropriate doc page, if needed
+- Use Node.js 22.12 or later (see `.nvmrc`; CI runs Node 24) and pnpm. The pnpm version is pinned in the `packageManager` field of `package.json`, and both pnpm and Corepack switch to it automatically.
+- Install dependencies by running `$ pnpm install`
+- Rebuild the package as you edit by running `$ pnpm dev`
+- Implement your changes in `packages/api/src/` and add tests in `packages/api/test/`
+- Before you open a pull request, run `$ pnpm lint`, `$ pnpm typecheck`, `$ pnpm test` and `$ pnpm build`. CI runs these too.
+- If your change affects the published package, add a changeset by running `$ pnpm changeset` (see [Releases](#releases))
+- To try your local build in another project, run `$ pnpm build`, then link `packages/api` into that project, for example with `$ pnpm link <path-to-api-js>/packages/api`
+- Maintainers with the API services running locally can smoke-test a build with `$ pnpm --filter @quranjs/api smoke:local:server` (needs `CLIENT_ID` and `CLIENT_SECRET`) or `smoke:local:public` (needs `CLIENT_ID` and `QF_USER_ACCESS_TOKEN`). The scripts in `packages/api/test/smoke/` show the local service URLs they use.
+- Document your changes in the appropriate doc page, if needed. The SDK documentation lives in [quran/qf-api-docs](https://github.com/quran/qf-api-docs).
 - Git stage your required changes and commit (see below commit guidelines)
 - Submit PR for review
 
@@ -92,13 +93,13 @@ The footer should contain any information about **Breaking Changes** and is also
 
 ### Example
 
-Here is an example of the release type that will be done based on a commit messages:
+Here is how the commit type usually maps to the bump type of the change's [changeset](#releases):
 
-| Commit message                                                                                                                                                                                   | Release type               |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------- |
-| `fix(pencil): stop graphite breaking when too much pressure applied`                                                                                                                             | Patch Release              |
-| `feat(pencil): add 'graphiteWidth' option`                                                                                                                                                       | ~~Minor~~ Feature Release  |
-| `perf(pencil): remove graphiteWidth option`<br><br>`BREAKING CHANGE: The graphiteWidth option has been removed.`<br>`The default graphite width of 10mm is always used for performance reasons.` | ~~Major~~ Breaking Release |
+| Commit message                                                                                                                                                                                   | Changeset bump |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------- |
+| `fix(pencil): stop graphite breaking when too much pressure applied`                                                                                                                             | `patch`        |
+| `feat(pencil): add 'graphiteWidth' option`                                                                                                                                                       | `minor`        |
+| `perf(pencil): remove graphiteWidth option`<br><br>`BREAKING CHANGE: The graphiteWidth option has been removed.`<br>`The default graphite width of 10mm is always used for performance reasons.` | `major`        |
 
 ### Revert
 
@@ -112,4 +113,6 @@ Use an appropriate commit type. Be especially careful with breaking changes.
 
 ## Releases
 
-For each new commit added to `master` with `git push` or by merging a pull request or merging from another branch, a GitHub action is triggered and runs the `semantic-release` command to make a release if there are codebase changes since the last release that affect the package functionalities.
+Releases are managed with [Changesets](https://github.com/changesets/changesets). A pull request that changes the published `@quranjs/api` package should include a changeset: run `pnpm changeset`, pick the bump type (`patch` for a fix, `minor` for a new feature, `major` for a breaking change) and describe the change for the changelog. Changes that don't affect the package, such as documentation or tooling, don't need one.
+
+When changes land on `main`, the release workflow opens or updates a `chore(release): 📦 version packages` pull request that applies the pending changesets. Merging that pull request publishes the new version to npm.
