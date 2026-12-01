@@ -1,39 +1,93 @@
 ![Quranjs Api Header](https://github.com/quran/api-js/raw/main/media/repo-header.png)
-A library for fetching quran data from the [quran.com API][qdc-api]. This library also works on both Node.js and the browser.
 
-[Checkout Docs][docs]
+Official JavaScript and TypeScript SDK (`@quranjs/api`) for the [Quran Foundation APIs][api-docs] (`https://apis.quran.foundation`), built by [Quran Foundation](https://quran.foundation).
 
 [![Build Status][build-badge]][build]
 [![MIT License][license-badge]][license]
 [![NPM Version][npm-badge]][npm]
-[![Minziped Size][size-badge]][npm]
+[![Minzipped Size][size-badge]][npm]
 [![NPM Monthly downloads][downloads-badge]][npm]
 
-## Installation
+> **Legacy API deprecation:** Legacy `api.quran.com` and `api.qurancdn.com` endpoints are deprecated. Use `https://apis.quran.foundation` (the default gateway in `@quranjs/api`) and see the [Migration Guide][migration-docs] when migrating existing integrations.
 
-using npm:
+## Quick Start
 
-```ssh
+### 1. Create credentials
+
+Create an application in the [Quran Foundation Developer Console][dev-console] to obtain your backend `CLIENT_ID` and `CLIENT_SECRET`.
+
+### 2. Install `@quranjs/api`
+
+```bash
+# npm
 npm install @quranjs/api
-```
 
-using yarn:
+# pnpm
+pnpm add @quranjs/api
 
-```ssh
+# yarn
 yarn add @quranjs/api
 ```
 
-## Getting Started
+### 3. Fetch chapters and search from your server
 
-you can visit the [docs][docs] for more details.
+`@quranjs/api/server` targets `https://apis.quran.foundation` by default and handles OAuth2 client-credentials token exchange automatically. Keep `CLIENT_SECRET` in server-side environment variables only.
+
+```typescript
+import { SearchMode } from "@quranjs/api";
+import { createServerClient } from "@quranjs/api/server";
+
+const client = createServerClient({
+  clientId: process.env.CLIENT_ID!,
+  clientSecret: process.env.CLIENT_SECRET!,
+  // Newly issued backend credentials use granular content scopes (e.g. content.quran.read).
+  // Omit this option if your existing credentials were granted the legacy `content` scope.
+  contentScopeMode: "granular",
+});
+
+const chapters = await client.content.v4.chapters.list();
+const results = await client.search.v1.query({
+  query: "mercy",
+  mode: SearchMode.Quick,
+});
+
+console.log(chapters.length, results.pagination.totalRecords);
+```
+
+For browser and mobile apps that call user-authenticated APIs (App State, User Sync, bookmarks, notes), use `@quranjs/api/public`. Serve Content API responses through your backend using `@quranjs/api/server`.
+
+## Scaffold a Starter App
+
+Start a pre-wired Next.js or SvelteKit app using the official scaffolding CLI:
+
+```bash
+npx @quranjs/create-app@latest
+```
+
+## Documentation & Resources
+
+- [API Quickstart Guide][quickstart] — step-by-step setup and authentication walkthrough
+- [Developer Console][dev-console] — create apps and manage credentials
+- [JavaScript SDK Documentation][docs] — full SDK guides and reference
+- [Package README](./packages/api/README.md) — detailed docs for Content scopes, Analytics Events, Qira'at, App State, User Sync, and Content Sync
+- [llms.txt][llms-txt] — machine-readable API documentation index for AI coding tools and agents
+- [Migration Guide][migration-docs] — migrating from legacy `api.quran.com` / `api.qurancdn.com` endpoints
+
+## License
+
+MIT © [Quran Foundation](https://quran.foundation)
 
 <!-- Links -->
 
-[qdc-api]: https://api-docs.quran.foundation/docs/category/content-apis
+[api-docs]: https://api-docs.quran.foundation/docs/category/content-apis
+[quickstart]: https://api-docs.quran.foundation/docs/quickstart/
+[migration-docs]: https://api-docs.quran.foundation/docs/quickstart/migration/
+[dev-console]: https://dev-console.quran.foundation
 [docs]: https://api-docs.quran.foundation/docs/sdk/javascript
+[llms-txt]: https://api-docs.quran.foundation/llms.txt
 [build-badge]: https://github.com/quran/api-js/workflows/CI/badge.svg
 [build]: https://github.com/quran/api-js/actions?query=workflow%3ACI
-[license-badge]: https://badgen.net/github/license/quranjs/api
+[license-badge]: https://img.shields.io/npm/l/@quranjs/api
 [license]: https://github.com/quran/api-js/blob/main/LICENSE
 [npm]: https://www.npmjs.com/package/@quranjs/api
 [npm-badge]: https://badgen.net/npm/v/@quranjs/api
