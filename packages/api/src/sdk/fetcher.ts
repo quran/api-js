@@ -7,13 +7,19 @@ import type {
   CustomFetcher,
   OperationRequest,
   PublicClientConfig,
+  QuranFetchRequest,
   RuntimeMode,
   ServerClientConfig,
   TokenResponse,
   UserSession,
 } from "@/types";
 import { lookupContentScopes } from "@/lib/content-scope-lookup";
-import { encodeBasicAuth, prepareBody, toUserSession } from "@/lib/http-utils";
+import {
+  encodeBasicAuth,
+  HTTP_NOT_MODIFIED,
+  prepareBody,
+  toUserSession,
+} from "@/lib/http-utils";
 import { retry } from "@/lib/retry";
 import { QuranHttpError } from "@/sdk/http-error";
 import {
@@ -234,6 +240,7 @@ export class QuranFetcher {
     query?: ApiParams,
     request: OperationRequest = {},
     operation?: OperationDefinition,
+    allowNotModified = false,
   ): Promise<T> {
     const effectiveAuth = this.resolveAuthMode(service, request.auth);
 
@@ -271,7 +278,9 @@ export class QuranFetcher {
       );
     }
 
-    if (!response.ok) {
+    const notModified =
+      allowNotModified && response.status === HTTP_NOT_MODIFIED;
+    if (!response.ok && !notModified) {
       const error = await QuranHttpError.fromResponse(response);
 
       // A missing permission is never retried with a broader scope. Widening the request would
@@ -315,7 +324,7 @@ export class QuranFetcher {
       status: response.status,
     });
 
-    if (response.status === 204) {
+    if (response.status === 204 || notModified) {
       return undefined as T;
     }
 
@@ -331,12 +340,24 @@ export class QuranFetcher {
     return camelizeKeys(json as object) as T;
   }
 
-  public async fetch<T = unknown>(url: string, params?: ApiParams): Promise<T> {
+  public async fetch<T = unknown>(
+    url: string,
+    params?: ApiParams,
+    request?: QuranFetchRequest,
+  ): Promise<T> {
     const route = this.resolveLegacyRoute(url);
-    return this.request<T>(route.service, route.path, {
-      ...this.config.defaults,
-      ...params,
-    });
+    const { allowNotModified, ...operationRequest } = request ?? {};
+    return this.requestInternal<T>(
+      route.service,
+      route.path,
+      {
+        ...this.config.defaults,
+        ...params,
+      },
+      operationRequest,
+      undefined,
+      allowNotModified,
+    );
   }
 
   private async performRequest(

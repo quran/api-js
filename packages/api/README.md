@@ -445,6 +445,24 @@ const transliterations =
   );
 ```
 
+To skip re-downloading a snapshot that has not changed, use
+`findSnapshotIfModified()`. Store the `etag` it returns with your copy and pass
+it back as `ifNoneMatch`. When the snapshot is unchanged, the API answers
+`304 Not Modified` with no body, and the result has `notModified: true` and
+`snapshot: null`:
+
+```ts
+const result =
+  await client.resources.findSnapshotIfModified<QuranCoreSnapshotRecord>(
+    "quran_core",
+    1,
+    { ifNoneMatch: stored?.etag },
+  );
+if (!result.notModified) {
+  await replaceLocalCopy(result.snapshot.records, result.etag);
+}
+```
+
 ## Links
 
 - [Quran Foundation](https://quran.foundation) — Our mission to make the Quran accessible to everyone

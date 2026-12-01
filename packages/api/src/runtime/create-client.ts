@@ -3,6 +3,7 @@ import type { QuranReflectPostsFacade } from "@/runtime/quran-reflect-posts";
 import type {
   ApiParams,
   ChapterId,
+  ContentResourceSnapshotIfModifiedOptions,
   ContentSyncOptions,
   ContentSyncResourceGroup,
   HizbNumber,
@@ -457,6 +458,14 @@ const createContentFacade = (
         id: string | number,
         query?: ApiParams,
       ) => resources.findSnapshot(resourceGroup, id, query),
+      findSnapshotIfModified: <
+        TRecord extends Record<string, unknown> = Record<string, unknown>,
+      >(
+        resourceGroup: ContentSyncResourceGroup,
+        id: string | number,
+        options?: ContentResourceSnapshotIfModifiedOptions,
+      ) =>
+        resources.findSnapshotIfModified<TRecord>(resourceGroup, id, options),
       chapterInfos: {
         list: (query?: ApiParams) => resources.findAllChapterInfos(query),
       },

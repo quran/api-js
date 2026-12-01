@@ -3,6 +3,8 @@ import type {
   ChapterInfoResource,
   ChapterReciterResource,
   ContentResourceSnapshot,
+  ContentResourceSnapshotIfModifiedOptions,
+  ContentResourceSnapshotIfModifiedResult,
   ContentResourceSnapshotOptions,
   ContentSyncOptions,
   ContentSyncResourceGroup,
@@ -18,8 +20,14 @@ import type {
   TranslationResource,
   VerseMediaResource,
 } from "@/types";
+import { HTTP_NOT_MODIFIED } from "@/lib/http-utils";
 
 type GetResourceOptions = BaseApiParams;
+
+const snapshotPath = (
+  resourceGroup: ContentSyncResourceGroup,
+  id: string | number,
+): string => `/content/api/v4/resources/snapshots/${resourceGroup}/${id}`;
 
 /**
  * Resources API methods
@@ -243,8 +251,55 @@ export class QuranResources {
     options?: ContentResourceSnapshotOptions,
   ): Promise<ContentResourceSnapshot<TRecord>> {
     return this.fetcher.fetch<ContentResourceSnapshot<TRecord>>(
-      `/content/api/v4/resources/snapshots/${resourceGroup}/${id}`,
+      snapshotPath(resourceGroup, id),
       options,
     );
+  }
+
+  /**
+   * Fetch a snapshot only if it changed since the copy you hold, using its `ETag`.
+   *
+   * Pass the `etag` you stored from an earlier call as `ifNoneMatch`. If the snapshot is
+   * unchanged, the API answers `304 Not Modified` with no body and this resolves with
+   * `notModified: true` and `snapshot: null`, so keep your stored copy. Otherwise it resolves
+   * with the new `snapshot` and its `etag`. Leave `ifNoneMatch` out to always download.
+   * @param {ContentSyncResourceGroup} resourceGroup
+   * @param {string | number} id
+   * @param {ContentResourceSnapshotIfModifiedOptions} options
+   * @example
+   * const result = await client.resources.findSnapshotIfModified("quran_core", 1, {
+   *   ifNoneMatch: stored?.etag,
+   * });
+   * if (!result.notModified) save(result.snapshot, result.etag);
+   */
+  async findSnapshotIfModified<
+    TRecord extends Record<string, unknown> = Record<string, unknown>,
+  >(
+    resourceGroup: ContentSyncResourceGroup,
+    id: string | number,
+    options: ContentResourceSnapshotIfModifiedOptions = {},
+  ): Promise<ContentResourceSnapshotIfModifiedResult<TRecord>> {
+    const { ifNoneMatch, ...params } = options;
+    let etag: string | null = null;
+    let status = 0;
+
+    const snapshot = await this.fetcher.fetch<ContentResourceSnapshot<TRecord>>(
+      snapshotPath(resourceGroup, id),
+      params,
+      {
+        allowNotModified: true,
+        headers: ifNoneMatch ? { "If-None-Match": ifNoneMatch } : undefined,
+        onResponse: (metadata) => {
+          etag = metadata.headers.get("etag");
+          status = metadata.status;
+        },
+      },
+    );
+
+    if (status === HTTP_NOT_MODIFIED) {
+      return { etag, notModified: true, snapshot: null };
+    }
+
+    return { etag, notModified: false, snapshot };
   }
 }

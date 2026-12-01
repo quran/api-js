@@ -11,8 +11,27 @@ export type RuntimeMode = "server" | "public";
 
 export type HTTPMethod = "DELETE" | "GET" | "PATCH" | "POST" | "PUT";
 
+/**
+ * Per-call request options for a resource method that needs more than query parameters, such
+ * as a conditional request that sends `If-None-Match` and reads the response `ETag`.
+ */
+export type QuranFetchRequest = Pick<
+  OperationRequest,
+  "headers" | "onResponse"
+> & {
+  /**
+   * Resolve a `304 Not Modified` response to `undefined` instead of throwing. Only a call that
+   * sends a validator such as `If-None-Match` should set it; every other call still throws.
+   */
+  allowNotModified?: boolean;
+};
+
 export interface QuranFetchClient {
-  fetch<T = unknown>(url: string, params?: ApiParams): Promise<T>;
+  fetch<T = unknown>(
+    url: string,
+    params?: ApiParams,
+    request?: QuranFetchRequest,
+  ): Promise<T>;
 }
 
 export type ApiService =

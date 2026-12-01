@@ -7,6 +7,7 @@ import type {
   WordByWordTranslationSnapshotRecord,
   WordByWordTransliterationSnapshotRecord,
 } from "../src/types";
+import { MOCK_SNAPSHOT_ETAG } from "../mocks/handlers";
 import { server } from "../mocks/server";
 import { testClient } from "./test-client";
 
@@ -652,6 +653,101 @@ describe("Resources API", () => {
       expect(snapshot.resourceId).toBe(19);
       expect(snapshot.resourceContentId).toBe(19);
       expect(snapshot.syncSequence).toBe(98100);
+    });
+
+    it("keeps returning the bare snapshot when the API sends an ETag", async () => {
+      const snapshot = await testClient.resources.findSnapshot(
+        "translations",
+        19,
+      );
+
+      expect(snapshot.resourceId).toBe(19);
+      expect(snapshot.records).toHaveLength(1);
+      expect(snapshot).not.toHaveProperty("etag");
+      expect(snapshot).not.toHaveProperty("notModified");
+    });
+  });
+
+  describe("findSnapshotIfModified()", () => {
+    // Records the request, then falls through to the shared snapshot mock in mocks/handlers.ts.
+    const captureSnapshotRequest = () => {
+      const captured: { request: Request | null } = { request: null };
+      server.use(
+        http.get(
+          "https://apis.quran.foundation/content/api/v4/resources/snapshots/:resource_group/:id",
+          ({ request }) => {
+            captured.request = request;
+          },
+        ),
+      );
+      return captured;
+    };
+
+    it("returns the snapshot with its ETag and sends no validator by default", async () => {
+      const captured = captureSnapshotRequest();
+
+      const result = await testClient.resources.findSnapshotIfModified(
+        "translations",
+        19,
+      );
+
+      expect(captured.request?.headers.has("if-none-match")).toBe(false);
+      expect(result.notModified).toBe(false);
+      expect(result.etag).toBe(MOCK_SNAPSHOT_ETAG);
+      expect(result.snapshot?.resourceId).toBe(19);
+      expect(result.snapshot?.records).toHaveLength(1);
+    });
+
+    it("sends ifNoneMatch as If-None-Match, not as a query parameter", async () => {
+      const captured = captureSnapshotRequest();
+
+      await testClient.resources.findSnapshotIfModified("translations", 19, {
+        ifNoneMatch: 'W/"stale-etag"',
+      });
+
+      const request = captured.request;
+      expect(request?.headers.get("if-none-match")).toBe('W/"stale-etag"');
+      expect(new URL(request!.url).search).not.toMatch(/none/i);
+    });
+
+    it("resolves a bodyless 304 as not modified instead of throwing", async () => {
+      const result = await testClient.resources.findSnapshotIfModified(
+        "translations",
+        19,
+        { ifNoneMatch: MOCK_SNAPSHOT_ETAG },
+      );
+
+      expect(result).toEqual({
+        etag: MOCK_SNAPSHOT_ETAG,
+        notModified: true,
+        snapshot: null,
+      });
+    });
+
+    it("leaves other requests throwing on a 304 as before", async () => {
+      server.use(
+        http.get(
+          "https://apis.quran.foundation/content/api/v4/resources/recitations",
+          () => new HttpResponse(null, { status: 304 }),
+        ),
+      );
+
+      await expect(
+        testClient.resources.findAllRecitations(),
+      ).rejects.toMatchObject({ status: 304 });
+    });
+
+    it("downloads again when the stored ETag no longer matches", async () => {
+      const result =
+        await testClient.content.v4.resources.findSnapshotIfModified(
+          "translations",
+          19,
+          { ifNoneMatch: 'W/"stale-etag"' },
+        );
+
+      expect(result.notModified).toBe(false);
+      expect(result.etag).toBe(MOCK_SNAPSHOT_ETAG);
+      expect(result.snapshot?.syncSequence).toBe(98100);
     });
   });
 });
