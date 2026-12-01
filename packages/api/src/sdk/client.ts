@@ -3,9 +3,10 @@ import type {
   CachedToken,
   CustomFetcher,
   QuranClientConfig,
+  QuranFetchRequest,
   TokenResponse,
 } from "@/types";
-import { encodeBasicAuth } from "@/lib/http-utils";
+import { encodeBasicAuth, HTTP_NOT_MODIFIED } from "@/lib/http-utils";
 import { retry } from "@/lib/retry";
 import { API_BASE_URL, DEFAULT_BASE_URLS } from "@/lib/service-config";
 import { paramsToString, removeBeginningSlash } from "@/lib/url";
@@ -78,18 +79,35 @@ class LegacyQuranFetcher {
     this.cachedToken = null;
   }
 
-  public async fetch<T = unknown>(url: string, params?: ApiParams): Promise<T> {
+  public async fetch<T = unknown>(
+    url: string,
+    params?: ApiParams,
+    request?: QuranFetchRequest,
+  ): Promise<T> {
     const token = await this.getAccessToken();
     const response = await this.getFetch()(this.makeUrl(url, params), {
       headers: {
+        ...request?.headers,
         "Content-Type": "application/json",
         "x-auth-token": token,
         "x-client-id": this.config.clientId,
       },
     });
 
-    if (!response.ok || response.status >= 400) {
+    const notModified =
+      request?.allowNotModified === true &&
+      response.status === HTTP_NOT_MODIFIED;
+    if (!notModified && (!response.ok || response.status >= 400)) {
       throw new Error(`${response.status} ${response.statusText}`);
+    }
+
+    request?.onResponse?.({
+      headers: response.headers,
+      status: response.status,
+    });
+
+    if (notModified) {
+      return undefined as T;
     }
 
     const json = await response.json();

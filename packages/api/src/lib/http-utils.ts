@@ -1,5 +1,8 @@
 import type { OperationRequest, TokenResponse, UserSession } from "@/types";
 
+/** The bodyless answer to a conditional request whose validator still matches. */
+export const HTTP_NOT_MODIFIED = 304;
+
 export const encodeBasicAuth = (username: string, password: string): string => {
   const raw = `${username}:${password}`;
 

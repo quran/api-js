@@ -354,6 +354,35 @@ export interface ContentSyncOptions extends ApiParams {
 
 export type ContentResourceSnapshotOptions = ApiParams;
 
+export interface ContentResourceSnapshotIfModifiedOptions extends ApiParams {
+  /**
+   * The `etag` from an earlier response for the same snapshot. It is sent as `If-None-Match`,
+   * and the API answers `304 Not Modified` with no body when the snapshot has not changed.
+   */
+  ifNoneMatch?: string;
+}
+
+/**
+ * The outcome of `findSnapshotIfModified()`. Check `notModified` before reading `snapshot`.
+ *
+ * `etag` is the weak `ETag` to store with your copy and send as `ifNoneMatch` next time. It is
+ * `null` only if the response carried no `ETag` header.
+ */
+export type ContentResourceSnapshotIfModifiedResult<
+  TRecord extends Record<string, unknown> = Record<string, unknown>,
+> =
+  | {
+      notModified: false;
+      etag: string | null;
+      snapshot: ContentResourceSnapshot<TRecord>;
+    }
+  | {
+      /** The snapshot matches `ifNoneMatch`, so keep your stored copy. */
+      notModified: true;
+      etag: string | null;
+      snapshot: null;
+    };
+
 export interface ContentSyncMutation<
   TData extends Record<string, unknown> = Record<string, unknown>,
 > {

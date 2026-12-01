@@ -1,5 +1,8 @@
 import { http, HttpResponse } from "msw";
 
+/** The weak ETag the snapshot mock sends, and answers with 304 when it comes back. */
+export const MOCK_SNAPSHOT_ETAG = 'W/"mock-snapshot-etag"';
+
 /**
  * Helper function to validate authentication headers
  *
@@ -175,20 +178,29 @@ export const handlers = [
     ({ request, params }) => {
       try {
         validateAuth(request);
-        return HttpResponse.json({
-          resource_group: params.resource_group,
-          resource_id: Number(params.id),
-          resource_content_id: Number(params.id),
-          schema_version: 1,
-          sync_sequence: 98100,
-          records: [
-            {
-              id: 85108,
-              verse_key: "26:153",
-              text: "They said: Thou art but one of the bewitched;",
-            },
-          ],
-        });
+        if (request.headers.get("if-none-match") === MOCK_SNAPSHOT_ETAG) {
+          return new HttpResponse(null, {
+            headers: { ETag: MOCK_SNAPSHOT_ETAG },
+            status: 304,
+          });
+        }
+        return HttpResponse.json(
+          {
+            resource_group: params.resource_group,
+            resource_id: Number(params.id),
+            resource_content_id: Number(params.id),
+            schema_version: 1,
+            sync_sequence: 98100,
+            records: [
+              {
+                id: 85108,
+                verse_key: "26:153",
+                text: "They said: Thou art but one of the bewitched;",
+              },
+            ],
+          },
+          { headers: { ETag: MOCK_SNAPSHOT_ETAG } },
+        );
       } catch {
         return HttpResponse.text("Unauthorized", { status: 401 });
       }

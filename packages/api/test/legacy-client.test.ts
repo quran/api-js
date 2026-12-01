@@ -166,4 +166,80 @@ describe("QuranClient legacy compatibility", () => {
     expect(params.get("pageSize")).toBe("2");
     expect(params.get("page_size")).toBeNull();
   });
+
+  it("revalidates a snapshot with If-None-Match through the legacy root client", async () => {
+    const etag = 'W/"legacy-snapshot"';
+    const sentValidators: (string | null)[] = [];
+
+    server.use(
+      http.post("http://localhost:5444/oauth2/token", () =>
+        HttpResponse.json({
+          access_token: "legacy-token",
+          expires_in: 3600,
+          scope: "content search",
+          token_type: "Bearer",
+        }),
+      ),
+      http.get(
+        "http://localhost:3020/content/api/v4/resources/snapshots/:resource_group/:id",
+        ({ request }) => {
+          const validator = request.headers.get("if-none-match");
+          sentValidators.push(validator);
+          expect(request.headers.get("x-auth-token")).toBe("legacy-token");
+
+          if (validator === etag) {
+            return new HttpResponse(null, {
+              headers: { ETag: etag },
+              status: 304,
+            });
+          }
+
+          return HttpResponse.json(
+            {
+              records: [],
+              resource_content_id: 19,
+              resource_group: "translations",
+              resource_id: 19,
+              schema_version: 1,
+              sync_sequence: 7,
+            },
+            { headers: { ETag: etag } },
+          );
+        },
+      ),
+    );
+
+    const client = new QuranClient({
+      authBaseUrl: "http://localhost:5444",
+      clientId: "client-id",
+      clientSecret: "client-secret",
+      contentBaseUrl: "http://localhost:3020",
+    });
+
+    const first = await client.resources.findSnapshotIfModified(
+      "translations",
+      19,
+    );
+    expect(first).toMatchObject({
+      etag,
+      notModified: false,
+      snapshot: { resourceId: 19, syncSequence: 7 },
+    });
+
+    await expect(
+      client.resources.findSnapshotIfModified("translations", 19, {
+        ifNoneMatch: first.etag ?? undefined,
+      }),
+    ).resolves.toEqual({ etag, notModified: true, snapshot: null });
+    expect(sentValidators).toEqual([null, etag]);
+
+    // Only the conditional snapshot call accepts a 304; other requests still throw.
+    server.use(
+      http.get(
+        "http://localhost:3020/content/api/v4/chapters",
+        () => new HttpResponse(null, { status: 304 }),
+      ),
+    );
+    await expect(client.chapters.findAll()).rejects.toThrow("304");
+  });
 });
