@@ -241,4 +241,75 @@ describe("Verses API", () => {
       expect(requestUrl!.searchParams.get("audio")).toBe("7");
     });
   });
+
+  describe("paginated response helpers", () => {
+    it("returns verses and pagination metadata from findByChapterResponse and content.v4.verses.byChapterResponse", async () => {
+      const resourceResponse = await testClient.verses.findByChapterResponse(
+        VALID_CHAPTER_ID,
+        { page: 1, perPage: 1 },
+      );
+      const facadeResponse =
+        await testClient.content.v4.verses.byChapterResponse(VALID_CHAPTER_ID, {
+          page: 1,
+          perPage: 1,
+        });
+
+      for (const response of [resourceResponse, facadeResponse]) {
+        expect(response.verses).toBeInstanceOf(Array);
+        expect(response.verses.length).toBeGreaterThan(0);
+        expect(response.pagination).toEqual({
+          perPage: 1,
+          currentPage: 1,
+          nextPage: 2,
+          totalPages: 7,
+          totalRecords: 7,
+        });
+      }
+    });
+
+    it("supports nullable nextPage and all paginated verse listing endpoints", async () => {
+      server.use(
+        http.get(`${VERSES_URL}/by_chapter/:chapter_number`, () =>
+          HttpResponse.json({
+            verses: [{ id: 7, verse_number: 7, verse_key: "1:7" }],
+            pagination: {
+              per_page: 1,
+              current_page: 7,
+              next_page: null,
+              total_pages: 7,
+              total_records: 7,
+            },
+          }),
+        ),
+      );
+
+      const lastPage = await testClient.content.v4.verses.byChapterResponse(
+        "1",
+        {
+          page: 7,
+          perPage: 1,
+        },
+      );
+      expect(lastPage.pagination.nextPage).toBeNull();
+      expect(lastPage.verses[0]?.verseKey).toBe("1:7");
+
+      const [byRange, byPage, byJuz, byHizb, byRub] = await Promise.all([
+        testClient.content.v4.verses.byRangeResponse("1:1", "1:1"),
+        testClient.content.v4.verses.byPageResponse(VALID_PAGE_NUMBER),
+        testClient.content.v4.verses.byJuzResponse(VALID_JUZ_NUMBER),
+        testClient.content.v4.verses.byHizbResponse(VALID_HIZB_NUMBER),
+        testClient.content.v4.verses.byRubResponse(VALID_RUB_NUMBER),
+      ]);
+
+      for (const response of [byRange, byPage, byJuz, byHizb, byRub]) {
+        expect(response.verses).toBeInstanceOf(Array);
+        expect(response.pagination.totalRecords).toBeGreaterThan(0);
+      }
+
+      await expect(
+        // @ts-expect-error - invalid chapter ID
+        testClient.content.v4.verses.byChapterResponse(INVALID_CHAPTER_ID),
+      ).rejects.toThrowError("Invalid chapter id");
+    });
+  });
 });

@@ -1,6 +1,5 @@
-import { describe, expect, it, vi } from "vitest";
-
 import { createServerClient } from "@/server";
+import { describe, expect, it, vi } from "vitest";
 
 /**
  * Granular mode through the **public** API surface.
@@ -27,7 +26,9 @@ const makeFetch = () => {
       const body =
         init?.body instanceof URLSearchParams
           ? init.body
-          : new URLSearchParams(typeof init?.body === "string" ? init.body : "");
+          : new URLSearchParams(
+              typeof init?.body === "string" ? init.body : "",
+            );
       const requested = body.get("scope") ?? "";
       scopes.push(requested);
 
@@ -88,32 +89,68 @@ const legacyClient = (fetchImpl: typeof fetch) =>
   });
 
 /** Public entrypoints, one per granular content scope the reviewer asked to see covered. */
-const publicCalls: Array<[string, (client: ReturnType<typeof granularClient>) => Promise<unknown>, string]> = [
+const publicCalls: Array<
+  [
+    string,
+    (client: ReturnType<typeof granularClient>) => Promise<unknown>,
+    string,
+  ]
+> = [
   ["chapters.findAll", (c) => c.chapters.findAll(), "content.quran.read"],
   ["chapters.findById", (c) => c.chapters.findById("1"), "content.quran.read"],
-  ["verses.findByChapter", (c) => c.verses.findByChapter("1"), "content.quran.read"],
+  [
+    "verses.findByChapter",
+    (c) => c.verses.findByChapter("1"),
+    "content.quran.read",
+  ],
+  [
+    "verses.findByChapterResponse",
+    (c) => c.verses.findByChapterResponse("1"),
+    "content.quran.read",
+  ],
   ["verses.findByKey", (c) => c.verses.findByKey("1:1"), "content.quran.read"],
   ["juzs.findAll", (c) => c.juzs.findAll(), "content.quran.read"],
-  ["audio.findAllChapterRecitations", (c) => c.audio.findAllChapterRecitations("7"), "content.audio.read"],
-  ["resources.findAllTranslations", (c) => c.resources.findAllTranslations(), "content.translations.read"],
-  ["resources.findAllTafsirs", (c) => c.resources.findAllTafsirs(), "content.tafsirs.read"],
-  ["resources.findAllLanguages", (c) => c.resources.findAllLanguages(), "content.metadata.read"],
-  ["answers.findByAyah", (c) => c.answers.findByAyah("1:1"), "content.answers.read"],
-  ["hadithReferences.findByAyah", (c) => c.hadithReferences.findByAyah("1:1"), "content.hadith.read"],
+  [
+    "audio.findAllChapterRecitations",
+    (c) => c.audio.findAllChapterRecitations("7"),
+    "content.audio.read",
+  ],
+  [
+    "resources.findAllTranslations",
+    (c) => c.resources.findAllTranslations(),
+    "content.translations.read",
+  ],
+  [
+    "resources.findAllTafsirs",
+    (c) => c.resources.findAllTafsirs(),
+    "content.tafsirs.read",
+  ],
+  [
+    "resources.findAllLanguages",
+    (c) => c.resources.findAllLanguages(),
+    "content.metadata.read",
+  ],
+  [
+    "answers.findByAyah",
+    (c) => c.answers.findByAyah("1:1"),
+    "content.answers.read",
+  ],
+  [
+    "hadithReferences.findByAyah",
+    (c) => c.hadithReferences.findByAyah("1:1"),
+    "content.hadith.read",
+  ],
 ];
 
 describe("granular mode works through the public typed API", () => {
-  it.each(publicCalls)(
-    "%s requests %s",
-    async (_name, call, expectedScope) => {
-      const { fetchImpl, scopes } = makeFetch();
-      const client = granularClient(fetchImpl as never);
+  it.each(publicCalls)("%s requests %s", async (_name, call, expectedScope) => {
+    const { fetchImpl, scopes } = makeFetch();
+    const client = granularClient(fetchImpl as never);
 
-      await call(client);
+    await call(client);
 
-      expect(scopes).toEqual([expectedScope]);
-    },
-  );
+    expect(scopes).toEqual([expectedScope]);
+  });
 
   it("never falls back to the legacy umbrella on any public call", async () => {
     const { fetchImpl, scopes } = makeFetch();
@@ -139,10 +176,14 @@ describe("granular mode works through the public typed API", () => {
     await granularClient(viaTop.fetchImpl as never).chapters.findAll();
 
     const viaContent = makeFetch();
-    await granularClient(viaContent.fetchImpl as never).content.v4.chapters.list();
+    await granularClient(
+      viaContent.fetchImpl as never,
+    ).content.v4.chapters.list();
 
     const viaRaw = makeFetch();
-    await granularClient(viaRaw.fetchImpl as never).content.v4.raw.listChapters?.();
+    await granularClient(
+      viaRaw.fetchImpl as never,
+    ).content.v4.raw.listChapters?.();
 
     expect(viaTop.scopes).toEqual(["content.quran.read"]);
     expect(viaContent.scopes).toEqual(viaTop.scopes);

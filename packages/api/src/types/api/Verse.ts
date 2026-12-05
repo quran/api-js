@@ -1,5 +1,6 @@
 import type { VerseKey } from "../common/verse-key";
 import type { AudioResponse } from "./AudioResponse";
+import type { Pagination } from "./Pagination";
 import type { Tafsir } from "./Tafsir";
 import type { Translation } from "./Translation";
 import type { Word } from "./Word";
@@ -36,4 +37,12 @@ export interface Verse {
   translations?: Translation[];
   tafsirs?: Tafsir[];
   audio?: AudioResponse;
+}
+
+/**
+ * Full response returned by paginated verse listing endpoints, including pagination metadata.
+ */
+export interface VersesResponse {
+  verses: Verse[];
+  pagination: Pagination;
 }

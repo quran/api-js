@@ -111,15 +111,25 @@ export type ContentScopeMode = "legacy" | "granular";
 interface BaseRuntimeClientConfig {
   clientId: string;
   fetch?: CustomFetcher;
+  /**
+   * Default parameters merged into typed convenience helper calls.
+   *
+   * `createServerClient()` and `QuranClient` initialize `defaults.language` to `Language.ARABIC`
+   * (`"ar"`), so localized fields return Arabic unless overridden here (for example with
+   * `Language.ENGLISH` / `"en"`) or per request. Raw catalog operations
+   * (`client.content.v4.raw.*`) do not apply `defaults`, so the Content API uses its own `"en"`
+   * default when `language` is omitted.
+   */
   defaults?: Partial<BaseApiParams>;
   services?: ServiceEnvironmentConfig;
   userSession?: UserSession;
   storage?: TokenStorage;
   /**
-   * Content scope mode. Defaults to `legacy`.
+   * Content scope mode. Defaults to `"legacy"` for backwards compatibility.
    *
-   * Set to `granular` when your credentials were issued with the granular content scopes
-   * (`content.quran.read` and friends) rather than the `content` umbrella.
+   * For newly created apps (which are issued granular Content scopes such as
+   * `content.quran.read` and `content.audio.read` instead of the `content` umbrella),
+   * pass `contentScopeMode: "granular"` explicitly.
    */
   contentScopeMode?: ContentScopeMode;
   /** Token audience, when your credentials are issued for a specific audience. */

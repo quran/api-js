@@ -46,13 +46,23 @@ const client = createServerClient({
 });
 
 const chapters = await client.content.v4.chapters.list();
+const page1 = await client.content.v4.verses.byChapterResponse("1", {
+  page: 1,
+  perPage: 5,
+});
 const results = await client.search.v1.query({
   query: "mercy",
   mode: SearchMode.Quick,
 });
 
-console.log(chapters.length, results.pagination.totalRecords);
+console.log(
+  chapters.length,
+  page1.pagination.totalRecords,
+  results.pagination.totalRecords,
+);
 ```
+
+> **Default language (`"ar"` vs `"en"`):** `createServerClient` (and `QuranClient`) sets `defaults.language` to `Language.ARABIC` (`"ar"`) for typed convenience helpers (`chapters`, `verses`, `search`, `resources`, etc.). Pass `defaults: { language: Language.ENGLISH }` in `createServerClient(...)` or `{ language: Language.ENGLISH }` per call if you want English metadata (raw catalog calls via `client.content.v4.raw.*` and direct REST requests omit client defaults and default to `"en"` on the API).
 
 For browser and mobile apps that call user-authenticated APIs (App State, User Sync, bookmarks, notes), use `@quranjs/api/public`. Serve Content API responses through your backend using `@quranjs/api/server`.
 

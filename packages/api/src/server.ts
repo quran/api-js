@@ -79,6 +79,18 @@ export type {
   UserSyncFacade,
 } from "@/types";
 
+/**
+ * Create a server-side Quran Foundation API client.
+ *
+ * Pass `contentScopeMode: "granular"` for newly created apps whose credentials were issued with
+ * granular Content scopes (`content.quran.read`, `content.audio.read`, etc.); `"legacy"` remains
+ * the default for backwards compatibility with older credentials granted the `content` umbrella.
+ *
+ * Typed convenience helpers (`chapters`, `verses`, `search`, `resources`, etc.) default `language`
+ * to `Language.ARABIC` (`"ar"`); override via `defaults: { language: Language.ENGLISH }` or per-call
+ * options. Raw catalog operations (`client.content.v4.raw.*`) do not apply `defaults`, so the
+ * Content API defaults to `"en"` when `language` is omitted.
+ */
 export const createServerClient = (config: ServerClientConfig) => {
   return createRuntimeClient("server", {
     ...config,

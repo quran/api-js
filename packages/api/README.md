@@ -32,20 +32,42 @@ pnpm add @quranjs/api
 ## Quick Start
 
 ```typescript
-import { SearchMode } from "@quranjs/api";
+import { Language, SearchMode } from "@quranjs/api";
 import { createServerClient } from "@quranjs/api/server";
 
 const client = createServerClient({
   clientId: process.env.CLIENT_ID!,
   clientSecret: process.env.CLIENT_SECRET!,
+  // Newly issued backend credentials use granular content scopes (e.g. content.quran.read).
+  // Omit this option (or set "legacy") if your existing credentials hold the legacy `content` scope.
+  contentScopeMode: "granular",
+  // Typed helpers default `language` to Language.ARABIC ("ar"). Set `Language.ENGLISH` ("en")
+  // here (or per call) to match the REST API's default `"en"` metadata language.
+  defaults: {
+    language: Language.ENGLISH,
+  },
 });
 
 const chapters = await client.content.v4.chapters.list();
+const page1 = await client.content.v4.verses.byChapterResponse("1", {
+  page: 1,
+  perPage: 5,
+});
 const results = await client.search.v1.query({
   query: "mercy",
   mode: SearchMode.Quick,
 });
+console.log(
+  chapters.length,
+  page1.pagination.totalPages,
+  results.pagination.totalRecords,
+);
 ```
+
+### Default language & pagination
+
+- **Language (`"ar"` vs `"en"`):** `createServerClient` and `QuranClient` initialize `defaults.language` to `Language.ARABIC` (`"ar"`), which is sent on all typed convenience helpers (`chapters`, `verses`, `search`, `resources`, etc.) unless you override it via `defaults: { language: Language.ENGLISH }` or per call (`{ language: Language.ENGLISH }`). By contrast, raw catalog operations (`client.content.v4.raw.*`) and direct HTTP calls to the Content REST API do not inject client `defaults` and default to `"en"` on the API when `language` is omitted.
+- **Verse pagination:** `verses.byChapter`, `verses.byPage`, `verses.byJuz`, `verses.byHizb`, `verses.byRub`, and `verses.byRange` return `Verse[]`. Use the corresponding `*Response` methods (`verses.byChapterResponse`, `verses.byPageResponse`, `verses.byJuzResponse`, `verses.byHizbResponse`, `verses.byRubResponse`, `verses.byRangeResponse` — or `client.verses.find*Response`) when you need both `{ verses, pagination }`.
 
 ### Content scopes
 

@@ -74,6 +74,13 @@ export const handlers = [
             sajdah_number: null,
           },
         ],
+        pagination: {
+          per_page: 1,
+          current_page: 1,
+          next_page: null,
+          total_pages: 1,
+          total_records: 1,
+        },
       });
     },
   ),
@@ -1142,7 +1149,12 @@ export const handlers = [
           translation: "Owner",
           attributed_to: {
             readers: [
-              { id: 1, name: "Nafi'", abbreviation: "N", scope: "all_transmitters" },
+              {
+                id: 1,
+                name: "Nafi'",
+                abbreviation: "N",
+                scope: "all_transmitters",
+              },
             ],
             transmitters: [],
           },
@@ -1235,7 +1247,9 @@ export const handlers = [
                 matrix: {
                   readers: [1],
                   transmitters: [],
-                  cells: [{ reader_id: 1, transmitter_id: null, type: "reader" }],
+                  cells: [
+                    { reader_id: 1, transmitter_id: null, type: "reader" },
+                  ],
                 },
               },
             ],
