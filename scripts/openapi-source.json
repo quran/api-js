@@ -19,17 +19,14 @@
     "revision's contracts/content-scopes/v1.sha256 after reviewing the contract change, run",
     "`pnpm --filter @quranjs/api generate:operation-catalogs`, and commit all three together.",
     "",
-    "TODO: this points at the approved head of qf-api-docs#247 (content-scopes/v1, status",
-    "approved). Once #247 merges, move this to the resulting commit on `main`.",
-    "",
     "Content scopes are resolved only on the `client_credentials` branch of `applyAuthHeaders`,",
     "where `sub` equals the client id; the `user` branch sends the session's existing token",
     "without choosing scopes at all. So `appCredentialsOnlyScopes` in the contract (granular",
     "scopes that must not authorize a user-bound token) is enforced by the gateway, not here."
   ],
   "repository": "quran/qf-api-docs",
-  "ref": "7e4b259219b3eaa95d7d343fc363d5ac9efe3ca9",
+  "ref": "bf1c52b5e636d9a2359d0350678c853d0191a55f",
   "path": "openAPI",
   "contractPath": "contracts/content-scopes/v1.json",
-  "contractSha256": "0bba34fad8ac4ecc6d782eff14ae8f5cf50bac1784c832d5d1eb7d7f8be0ed36"
+  "contractSha256": "898e0a33b9584385f2a34a8cbb85edd890af54135d5e8bc150552dc7d5623a1d"
 }
