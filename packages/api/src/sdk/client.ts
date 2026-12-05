@@ -54,7 +54,11 @@ class LegacyQuranFetcher {
   }
 
   private tokenKey(config: LegacyConfig): string {
-    return [config.authBaseUrl, config.clientId, this.requestedScope(config)].join("|");
+    return [
+      config.authBaseUrl,
+      config.clientId,
+      this.requestedScope(config),
+    ].join("|");
   }
 
   private requestedScope(config: LegacyConfig = this.config): string {
@@ -182,7 +186,11 @@ class LegacyQuranFetcher {
  * Legacy universal Quran API client.
  *
  * Prefer `createPublicClient` from `@quranjs/api/public` or
- * `createServerClient` from `@quranjs/api/server` for new applications.
+ * `createServerClient` (with `contentScopeMode: "granular"` for new apps) from
+ * `@quranjs/api/server` for new applications.
+ *
+ * Defaults `defaults.language` to `Language.ARABIC` (`"ar"`), unlike raw Content REST endpoints
+ * which default to `"en"`; pass `defaults: { language: Language.ENGLISH }` to change the default.
  */
 export class QuranClient {
   private config: LegacyConfig;

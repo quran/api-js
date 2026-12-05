@@ -32,37 +32,58 @@ pnpm add @quranjs/api
 ## Quick Start
 
 ```typescript
-import { SearchMode } from "@quranjs/api";
+import { Language, SearchMode } from "@quranjs/api";
 import { createServerClient } from "@quranjs/api/server";
 
 const client = createServerClient({
   clientId: process.env.CLIENT_ID!,
   clientSecret: process.env.CLIENT_SECRET!,
+  // Newly issued backend credentials use granular content scopes (e.g. content.quran.read).
+  // Omit to auto-narrow from "legacy" to "granular" on invalid_scope, or pass "granular"
+  // explicitly to skip the initial legacy attempt (pass "legacy" to forbid auto-narrowing).
+  contentScopeMode: "granular",
+  // Typed helpers default `language` to Language.ARABIC ("ar"). Set `Language.ENGLISH` ("en")
+  // here (or per call) to match the REST API's default `"en"` metadata language.
+  defaults: {
+    language: Language.ENGLISH,
+  },
 });
 
 const chapters = await client.content.v4.chapters.list();
+const page1 = await client.content.v4.verses.byChapterResponse("1", {
+  page: 1,
+  perPage: 5,
+});
 const results = await client.search.v1.query({
   query: "mercy",
   mode: SearchMode.Quick,
 });
+console.log(
+  chapters.length,
+  page1.pagination.totalPages,
+  results.pagination.totalRecords,
+);
 ```
+
+### Default language & pagination
+
+- **Language (`"ar"` vs `"en"`):** `createServerClient` and `QuranClient` initialize `defaults.language` to `Language.ARABIC` (`"ar"`), which is sent on all typed convenience helpers (`chapters`, `verses`, `search`, `resources`, etc.) unless you override it via `defaults: { language: Language.ENGLISH }` or per call (`{ language: Language.ENGLISH }`). By contrast, raw catalog operations (`client.content.v4.raw.*`) and direct HTTP calls to the Content REST API do not inject client `defaults` and default to `"en"` on the API when `language` is omitted.
+- **Verse pagination:** `verses.byChapter`, `verses.byPage`, `verses.byJuz`, `verses.byHizb`, `verses.byRub`, and `verses.byRange` return a single page of `Verse[]` (10 verses by default, up to 50 via `perPage`). Use the corresponding `*Response` methods (`verses.byChapterResponse`, `verses.byPageResponse`, `verses.byJuzResponse`, `verses.byHizbResponse`, `verses.byRubResponse`, `verses.byRangeResponse` — or `client.verses.find*Response`) when you need both `{ verses, pagination }`.
 
 ### Content scopes
 
 Quran Foundation is splitting the `content` scope into nine narrower read scopes
-(`content.quran.read`, `content.audio.read`, and so on). Which scopes you request depends on the
-credentials you have.
+(`content.quran.read`, `content.audio.read`, and so on).
 
-**Existing credentials (granted `content`).** Nothing changes. The default
-`contentScopeMode: "legacy"` requests `content` for content calls, exactly as before, and keeps
-working: `content` stays valid for clients that already have it.
+**Default auto-narrowing (omitted `contentScopeMode`).** When `contentScopeMode` is omitted on `createServerClient`, the client tries `"legacy"` (`content`) first so existing `content` credentials work with zero changes. If the token endpoint rejects with `invalid_scope`, the client automatically narrows once to `"granular"`, logs the transition, and latches `"granular"` for the lifetime of that client instance (never widening back to `"legacy"`).
+
+**Explicit `contentScopeMode`.** Pass `"granular"` explicitly for newly created backend clients to skip the initial `"legacy"` attempt, or pass `"legacy"` explicitly if you want the client to fail strictly on `invalid_scope` without auto-narrowing. Neither explicit mode retries on `invalid_scope`.
 
 **New credentials.** The `content-scopes/v1` contract is approved, and the granular scopes are
 now issued to new backend clients. Newly issued clients are granted the granular scopes instead of
 `content`:
 
-- A **backend (confidential) client** is issued the granular scopes. Use it from your server with
-  `contentScopeMode: "granular"`:
+- A **backend (confidential) client** is issued the granular scopes. Pass `contentScopeMode: "granular"` explicitly (recommended to avoid the initial `legacy` token check) or omit it to let the client auto-narrow on `invalid_scope`:
 
   ```typescript
   const client = createServerClient({
@@ -82,9 +103,7 @@ client reads Content with an app token by default, so no change is needed for th
 In `granular` mode the SDK requests the single scope each operation needs, taken from the pinned
 operation catalog, so a call for chapters asks only for `content.quran.read`. Notes:
 
-- Use `granular` only with credentials granted the granular scopes. With credentials granted only
-  `content`, the token endpoint rejects the request with `invalid_scope`; the SDK reports that and
-  names the scopes rather than retrying with a broader one.
+- Use `granular` (or omit `contentScopeMode`) only with credentials granted the granular scopes; explicit `"granular"` fails with `invalid_scope` and never falls back to `"legacy"`, while explicit `"legacy"` fails with `invalid_scope` and never retries `"granular"`.
 - Operations without a typed convenience method remain available through the raw catalog client;
   for example, `client.content.v4.raw.listChapters()` requests `content.quran.read` from the same
   pinned catalog.

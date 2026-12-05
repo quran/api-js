@@ -21,7 +21,6 @@ import {
   toUserSession,
 } from "@/lib/http-utils";
 import { retry } from "@/lib/retry";
-import { QuranHttpError } from "@/sdk/http-error";
 import {
   API_BASE_URL,
   DEFAULT_BASE_URLS,
@@ -36,6 +35,7 @@ import {
   removeTrailingSlash,
   replacePathParams,
 } from "@/lib/url";
+import { QuranHttpError } from "@/sdk/http-error";
 import humps from "humps";
 
 const { camelizeKeys } = humps;
@@ -77,6 +77,34 @@ const readResponseBody = async (response: Response): Promise<string> => {
   }
 };
 
+const isInvalidScopeResponse = (responseBody: string): boolean => {
+  try {
+    const parsed: unknown = JSON.parse(responseBody);
+    if (
+      typeof parsed === "object" &&
+      parsed !== null &&
+      "error" in parsed &&
+      typeof parsed.error === "string"
+    ) {
+      return parsed.error.toLowerCase() === "invalid_scope";
+    }
+  } catch {
+    // Non-JSON error bodies fall back to substring matching below.
+  }
+
+  return responseBody.toLowerCase().includes("invalid_scope");
+};
+
+class InvalidScopeError extends Error {
+  constructor(
+    message: string,
+    public readonly requestedScope: string,
+  ) {
+    super(message);
+    this.name = "InvalidScopeError";
+  }
+}
+
 const isRefreshTokenRejection = (
   response: Response,
   responseBody: string,
@@ -110,6 +138,9 @@ export class QuranFetcher {
   // Invalidating the maps cannot cancel a request already in flight. Its captured generation
   // prevents that older request from repopulating the cache after credential rotation.
   private appTokenCacheGeneration = 0;
+  // Latched to "granular" once an omitted-mode client sees legacy rejected with invalid_scope.
+  private resolvedContentScopeMode?: ContentScopeMode;
+  private loggedAutoNarrow = false;
   private userSession: UserSession | null | undefined;
   private userSessionRefreshPromise: Promise<UserSession> | null = null;
 
@@ -656,7 +687,11 @@ export class QuranFetcher {
   }
 
   private contentScopeMode(): ContentScopeMode {
-    return this.config.contentScopeMode ?? DEFAULT_CONTENT_SCOPE_MODE;
+    return (
+      this.config.contentScopeMode ??
+      this.resolvedContentScopeMode ??
+      DEFAULT_CONTENT_SCOPE_MODE
+    );
   }
 
   private tokenEndpoint(): string {
@@ -667,19 +702,13 @@ export class QuranFetcher {
     )}/oauth2/token`;
   }
 
-  private async getAppAccessToken(
+  private async resolveAndFetchAppAccessToken(
     service: ApiService,
     resourceUrl?: string,
     operation?: OperationDefinition,
     method = "GET",
     explicitScopes?: string[],
   ): Promise<string> {
-    if (this.mode !== "server") {
-      throw new Error(
-        "App-authenticated APIs require @quranjs/api/server or a backend.",
-      );
-    }
-
     const scopes = this.resolveAppScopes(
       service,
       resourceUrl,
@@ -726,6 +755,70 @@ export class QuranFetcher {
     }
   }
 
+  private async getAppAccessToken(
+    service: ApiService,
+    resourceUrl?: string,
+    operation?: OperationDefinition,
+    method = "GET",
+    explicitScopes?: string[],
+  ): Promise<string> {
+    if (this.mode !== "server") {
+      throw new Error(
+        "App-authenticated APIs require @quranjs/api/server or a backend.",
+      );
+    }
+
+    const canAutoNarrow =
+      this.config.contentScopeMode === undefined &&
+      this.resolvedContentScopeMode === undefined &&
+      service === "content" &&
+      (explicitScopes?.filter(Boolean).length ?? 0) === 0 &&
+      !(resourceUrl && isQiraatUrl(resourceUrl));
+
+    try {
+      return await this.resolveAndFetchAppAccessToken(
+        service,
+        resourceUrl,
+        operation,
+        method,
+        explicitScopes,
+      );
+    } catch (error) {
+      if (!(error instanceof InvalidScopeError) || !canAutoNarrow) {
+        throw error;
+      }
+
+      const wasUmbrellaContent =
+        error.requestedScope === APP_SERVICE_SCOPES.content;
+      const shouldLogAutoNarrow =
+        this.resolvedContentScopeMode === undefined && !this.loggedAutoNarrow;
+      this.resolvedContentScopeMode = "granular";
+      if (shouldLogAutoNarrow) {
+        this.loggedAutoNarrow = true;
+        console.info(
+          `[quranjs/api] Token request for client ${this.config.clientId} rejected legacy scope "${error.requestedScope}" with invalid_scope; auto-narrowing contentScopeMode to "granular" for this client instance.`,
+        );
+      }
+
+      try {
+        return await this.resolveAndFetchAppAccessToken(
+          service,
+          resourceUrl,
+          operation,
+          method,
+          explicitScopes,
+        );
+      } catch (retryError) {
+        if (!wasUmbrellaContent) {
+          // A legacy content-only client calling a reflection route fails post.read without
+          // proving it holds granular scopes, so avoid mislatching unrelated content calls.
+          this.resolvedContentScopeMode = undefined;
+        }
+        throw retryError;
+      }
+    }
+  }
+
   /**
    * Scope order must not create a second cache entry for the same permission set, and one
    * issuer's token is not valid at another. The key therefore covers the token endpoint, the
@@ -757,7 +850,9 @@ export class QuranFetcher {
         explicitScopes,
       );
       if (scopes.length > 0) {
-        this.appTokens.delete(this.appTokenCacheKey(this.canonicalizeScopes(scopes)));
+        this.appTokens.delete(
+          this.appTokenCacheKey(this.canonicalizeScopes(scopes)),
+        );
       }
     } catch {
       // No scope could be resolved, so no token was cached for this call.
@@ -803,22 +898,31 @@ export class QuranFetcher {
       // invalid_scope means the client was never approved for what was asked. Reporting the
       // requested scopes turns an opaque 400 into something actionable, and retrying with a
       // broader set would be exactly the wrong response.
-      if (responseBody.toLowerCase().includes("invalid_scope")) {
+      if (isInvalidScopeResponse(responseBody)) {
         // Mode advice is only useful when the SDK chose the scopes. With an explicit list the
         // caller picked them, and contentScopeMode would change nothing.
         const isContentScope =
           !explicitScopes &&
           scope
             .split(/\s+/u)
-            .some((requested) => requested === "content" || requested.startsWith("content."));
-        throw new Error(
+            .some(
+              (requested) =>
+                requested === "content" || requested.startsWith("content."),
+            );
+        const explicitMode = this.config.contentScopeMode;
+        throw new InvalidScopeError(
           `Token request rejected with invalid_scope for "${scope}". Client ` +
             `${this.config.clientId} is not approved for those scopes.` +
             (isContentScope
-              ? this.contentScopeMode() === "granular"
+              ? explicitMode === "granular"
                 ? ` These credentials may predate the granular content scopes; try contentScopeMode: "legacy".`
-                : ` If these credentials were issued with granular content scopes, set contentScopeMode: "granular".`
+                : explicitMode === "legacy"
+                  ? ` If these credentials were issued with granular content scopes, set contentScopeMode: "granular".`
+                  : this.resolvedContentScopeMode === "granular"
+                    ? ""
+                    : ` If these credentials were issued with granular content scopes, set contentScopeMode: "granular".`
               : ""),
+          scope,
         );
       }
 
@@ -959,8 +1063,11 @@ export class QuranFetcher {
       const granular =
         operation?.scopes?.granularAnyOf ??
         (resourceUrl
-          ? lookupContentScopes(service, method, this.serviceRelativePathname(service, resourceUrl))
-              ?.granularAnyOf
+          ? lookupContentScopes(
+              service,
+              method,
+              this.serviceRelativePathname(service, resourceUrl),
+            )?.granularAnyOf
           : undefined) ??
         [];
       if (granular.length > 0) {
@@ -1015,12 +1122,21 @@ export class QuranFetcher {
    * the request can have built it. A direct content request to another host is therefore never
    * trimmed by the gateway's path.
    */
-  private serviceRelativePathname(service: ApiService, resourceUrl: string): string {
+  private serviceRelativePathname(
+    service: ApiService,
+    resourceUrl: string,
+  ): string {
     const { origin, pathname } = new URL(resourceUrl);
     for (const crossService of [false, true]) {
-      const base = new URL(this.resolveServiceBaseUrl(service, crossService).baseUrl);
+      const base = new URL(
+        this.resolveServiceBaseUrl(service, crossService).baseUrl,
+      );
       const basePath = removeTrailingSlash(base.pathname);
-      if (base.origin === origin && basePath && pathname.startsWith(`${basePath}/`)) {
+      if (
+        base.origin === origin &&
+        basePath &&
+        pathname.startsWith(`${basePath}/`)
+      ) {
         return pathname.slice(basePath.length);
       }
     }
