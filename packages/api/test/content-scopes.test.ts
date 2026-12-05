@@ -1,10 +1,9 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-
+import type { ServerClientConfig } from "@/types";
 import { operationCatalog } from "@/generated/contracts";
 import { QuranClient } from "@/sdk/client";
 import { QuranFetcher } from "@/sdk/fetcher";
 import { QuranHttpError } from "@/sdk/http-error";
-import type { ServerClientConfig } from "@/types";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
  * T10 acceptance tests for route-aware token acquisition.
@@ -50,7 +49,11 @@ const contentOperation = (name: string) => {
 
 /** Fake fetch that hands out tokens and empty JSON bodies, recording every call. */
 const makeFetch = (
-  options: { grantedScope?: string; apiStatus?: number; tokenError?: string } = {},
+  options: {
+    grantedScope?: string;
+    apiStatus?: number;
+    tokenError?: string;
+  } = {},
 ) => {
   const calls: Recorded[] = [];
 
@@ -89,7 +92,8 @@ const makeFetch = (
         {
           headers: { "content-type": "application/json" },
           status,
-          statusText: status === 403 ? "Forbidden" : status === 401 ? "Unauthorized" : "",
+          statusText:
+            status === 403 ? "Forbidden" : status === 401 ? "Unauthorized" : "",
         },
       ),
     );
@@ -116,7 +120,10 @@ const serverConfig = (
 describe("legacy mode is the default and is unchanged", () => {
   it("requests the content umbrella for a content operation", async () => {
     const { fetchImpl, tokenScopes } = makeFetch();
-    const fetcher = new QuranFetcher("server", serverConfig({}, fetchImpl as never));
+    const fetcher = new QuranFetcher(
+      "server",
+      serverConfig({}, fetchImpl as never),
+    );
 
     await fetcher.requestOperation(contentOperation("listChapters"));
 
@@ -125,26 +132,37 @@ describe("legacy mode is the default and is unchanged", () => {
 
   it("keeps the special handling of the public QuranReflect reads", async () => {
     const { fetchImpl, tokenScopes } = makeFetch();
-    const fetcher = new QuranFetcher("server", serverConfig({}, fetchImpl as never));
+    const fetcher = new QuranFetcher(
+      "server",
+      serverConfig({}, fetchImpl as never),
+    );
 
     const feed = Object.entries(operationCatalog.content.v4.operations).find(
       ([, operation]) => operation.path === "/quran-reflect/v1/posts/feed",
     );
-    const comments = Object.entries(operationCatalog.content.v4.operations).find(
-      ([, operation]) => operation.path === "/quran-reflect/v1/posts/{id}/comments",
+    const comments = Object.entries(
+      operationCatalog.content.v4.operations,
+    ).find(
+      ([, operation]) =>
+        operation.path === "/quran-reflect/v1/posts/{id}/comments",
     );
     expect(feed).toBeDefined();
     expect(comments).toBeDefined();
 
     await fetcher.requestOperation(contentOperation(feed![0]));
-    await fetcher.requestOperation(contentOperation(comments![0]), { path: { id: "1" } });
+    await fetcher.requestOperation(contentOperation(comments![0]), {
+      path: { id: "1" },
+    });
 
     expect(tokenScopes()).toEqual(["post.read", "comment.read"]);
   });
 
   it("requests qiraat.read as one scope for Qira'at operations", async () => {
     const { fetchImpl, tokenScopes } = makeFetch();
-    const fetcher = new QuranFetcher("server", serverConfig({}, fetchImpl as never));
+    const fetcher = new QuranFetcher(
+      "server",
+      serverConfig({}, fetchImpl as never),
+    );
 
     await fetcher.requestOperation(contentOperation("listQiraatReaders"));
 
@@ -154,7 +172,10 @@ describe("legacy mode is the default and is unchanged", () => {
 
   it("still works through the untyped legacy fetch facade", async () => {
     const { fetchImpl, tokenScopes } = makeFetch();
-    const fetcher = new QuranFetcher("server", serverConfig({}, fetchImpl as never));
+    const fetcher = new QuranFetcher(
+      "server",
+      serverConfig({}, fetchImpl as never),
+    );
 
     await fetcher.fetch("/api/v4/chapters");
 
@@ -164,7 +185,10 @@ describe("legacy mode is the default and is unchanged", () => {
 });
 
 describe("granular mode requests the operation's own scope", () => {
-  const granular = (overrides: Partial<ServerClientConfig> = {}, fetchImpl?: typeof fetch) =>
+  const granular = (
+    overrides: Partial<ServerClientConfig> = {},
+    fetchImpl?: typeof fetch,
+  ) =>
     new QuranFetcher(
       "server",
       serverConfig({ contentScopeMode: "granular", ...overrides }, fetchImpl),
@@ -192,10 +216,15 @@ describe("granular mode requests the operation's own scope", () => {
     const { fetchImpl, tokenScopes } = makeFetch();
     const fetcher = granular({}, fetchImpl as never);
 
-    const comments = Object.entries(operationCatalog.content.v4.operations).find(
-      ([, operation]) => operation.path === "/quran-reflect/v1/posts/{id}/comments",
+    const comments = Object.entries(
+      operationCatalog.content.v4.operations,
+    ).find(
+      ([, operation]) =>
+        operation.path === "/quran-reflect/v1/posts/{id}/comments",
     );
-    await fetcher.requestOperation(contentOperation(comments![0]), { path: { id: "1" } });
+    await fetcher.requestOperation(contentOperation(comments![0]), {
+      path: { id: "1" },
+    });
 
     // Not comment.read: the successor replaces the path-sniffing special case entirely.
     expect(tokenScopes()).toEqual(["content.reflections.read"]);
@@ -206,7 +235,9 @@ describe("granular mode requests the operation's own scope", () => {
     const fetcher = granular({}, fetchImpl as never);
 
     await fetcher.requestOperation(contentOperation("listQiraatReaders"));
-    await fetcher.requestOperation(contentOperation("getQiraatReader"), { path: { id: 1 } });
+    await fetcher.requestOperation(contentOperation("getQiraatReader"), {
+      path: { id: 1 },
+    });
     await fetcher.fetch("/api/v4/qiraat/transmitters");
 
     // One token, shared by all three calls.
@@ -215,7 +246,10 @@ describe("granular mode requests the operation's own scope", () => {
 
   it.each([
     ["gatewayUrl", { gatewayUrl: "https://proxy.example/gateway/" }],
-    ["contentBaseUrl", { contentBaseUrl: "https://proxy.example/mounted/content" }],
+    [
+      "contentBaseUrl",
+      { contentBaseUrl: "https://proxy.example/mounted/content" },
+    ],
   ] as const)(
     "resolves typed calls when the %s has a mount path",
     async (_name, services) => {
@@ -225,7 +259,9 @@ describe("granular mode requests the operation's own scope", () => {
       await fetcher.fetch("/content/api/v4/chapters");
 
       expect(tokenScopes()).toEqual(["content.quran.read"]);
-      expect(calls.some((call) => call.url.startsWith("https://proxy.example/"))).toBe(true);
+      expect(
+        calls.some((call) => call.url.startsWith("https://proxy.example/")),
+      ).toBe(true);
     },
   );
 
@@ -245,7 +281,11 @@ describe("granular mode requests the operation's own scope", () => {
     await fetcher.fetch("/api/v4/chapters");
 
     expect(tokenScopes()).toEqual(["content.quran.read"]);
-    expect(calls.some((call) => call.url.startsWith("https://content.internal/api/v4/chapters"))).toBe(true);
+    expect(
+      calls.some((call) =>
+        call.url.startsWith("https://content.internal/api/v4/chapters"),
+      ),
+    ).toBe(true);
   });
 
   it("never requests the legacy umbrella", async () => {
@@ -288,21 +328,24 @@ describe("granular mode requests the operation's own scope", () => {
 });
 
 describe("unrelated permissions are never requested for a content call", () => {
-  it.each(["legacy", "granular"] as const)("does not request search in %s mode", async (mode) => {
-    const { fetchImpl, tokenScopes } = makeFetch();
-    const fetcher = new QuranFetcher(
-      "server",
-      serverConfig({ contentScopeMode: mode }, fetchImpl as never),
-    );
+  it.each(["legacy", "granular"] as const)(
+    "does not request search in %s mode",
+    async (mode) => {
+      const { fetchImpl, tokenScopes } = makeFetch();
+      const fetcher = new QuranFetcher(
+        "server",
+        serverConfig({ contentScopeMode: mode }, fetchImpl as never),
+      );
 
-    await fetcher.requestOperation(contentOperation("listChapters"));
+      await fetcher.requestOperation(contentOperation("listChapters"));
 
-    for (const scope of tokenScopes()) {
-      expect(scope).not.toContain("search");
-      expect(scope).not.toContain("analytics");
-      expect(scope).not.toContain("qiraat");
-    }
-  });
+      for (const scope of tokenScopes()) {
+        expect(scope).not.toContain("search");
+        expect(scope).not.toContain("analytics");
+        expect(scope).not.toContain("qiraat");
+      }
+    },
+  );
 
   it("keeps requesting the search scope for a search call in granular mode", async () => {
     const { fetchImpl, tokenScopes } = makeFetch();
@@ -371,36 +414,40 @@ describe("token cache keys", () => {
       markFirstTokenStarted = resolve;
     });
     let tokenRequests = 0;
-    const fetchImpl = vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
-      if (asHref(url) === TOKEN_URL) {
-        tokenRequests += 1;
-        if (tokenRequests === 1) {
-          markFirstTokenStarted();
-          await firstTokenGate;
+    const fetchImpl = vi.fn(
+      async (url: string | URL | Request, init?: RequestInit) => {
+        if (asHref(url) === TOKEN_URL) {
+          tokenRequests += 1;
+          if (tokenRequests === 1) {
+            markFirstTokenStarted();
+            await firstTokenGate;
+          }
+          const scope = parseFormBody(init?.body).get("scope") ?? "";
+          return new Response(
+            JSON.stringify({
+              access_token: `token-${tokenRequests}`,
+              expires_in: 3600,
+              scope,
+              token_type: "Bearer",
+            }),
+            { headers: { "content-type": "application/json" }, status: 200 },
+          );
         }
-        const scope = parseFormBody(init?.body).get("scope") ?? "";
-        return new Response(
-          JSON.stringify({
-            access_token: `token-${tokenRequests}`,
-            expires_in: 3600,
-            scope,
-            token_type: "Bearer",
-          }),
-          { headers: { "content-type": "application/json" }, status: 200 },
-        );
-      }
 
-      return new Response(JSON.stringify({}), {
-        headers: { "content-type": "application/json" },
-        status: 200,
-      });
-    });
+        return new Response(JSON.stringify({}), {
+          headers: { "content-type": "application/json" },
+          status: 200,
+        });
+      },
+    );
     const fetcher = new QuranFetcher(
       "server",
       serverConfig({ contentScopeMode: "granular" }, fetchImpl as never),
     );
 
-    const firstCall = fetcher.requestOperation(contentOperation("listChapters"));
+    const firstCall = fetcher.requestOperation(
+      contentOperation("listChapters"),
+    );
     await firstTokenStarted;
     fetcher.clearCachedTokens();
     releaseFirstToken();
@@ -458,7 +505,10 @@ describe("failures are reported, never widened", () => {
 
   it("names the requested scope and the mode switch in the error", async () => {
     const { fetchImpl } = makeFetch({ apiStatus: 403 });
-    const fetcher = new QuranFetcher("server", serverConfig({}, fetchImpl as never));
+    const fetcher = new QuranFetcher(
+      "server",
+      serverConfig({}, fetchImpl as never),
+    );
 
     await expect(
       fetcher.requestOperation(contentOperation("listChapters")),
@@ -491,7 +541,10 @@ describe("failures are reported, never widened", () => {
         status,
       });
       expect((failure as Error).message).toMatch(
-        new RegExp(`^${status} (Forbidden|Unauthorized)\\. The app token did not carry`, "u"),
+        new RegExp(
+          `^${status} (Forbidden|Unauthorized)\\. The app token did not carry`,
+          "u",
+        ),
       );
       expect((failure as Error).message).toMatch(hint);
     },
@@ -513,7 +566,10 @@ describe("failures are reported, never widened", () => {
             (error: unknown) => error,
           );
         expect(failure).toBeInstanceOf(QuranHttpError);
-        expect(failure).toMatchObject({ message: "401 Unauthorized", status: 401 });
+        expect(failure).toMatchObject({
+          message: "401 Unauthorized",
+          status: 401,
+        });
       }
 
       // The refused token was not reused: each call minted a fresh one.
@@ -525,11 +581,18 @@ describe("failures are reported, never widened", () => {
     const fetchImpl = vi.fn((url: string | URL | Request) =>
       Promise.resolve(
         asHref(url) === TOKEN_URL
-          ? Response.json({ access_token: "t", expires_in: 3600, token_type: "Bearer" })
+          ? Response.json({
+              access_token: "t",
+              expires_in: 3600,
+              token_type: "Bearer",
+            })
           : new Response(null, { status: 403 }),
       ),
     );
-    const fetcher = new QuranFetcher("server", serverConfig({}, fetchImpl as never));
+    const fetcher = new QuranFetcher(
+      "server",
+      serverConfig({}, fetchImpl as never),
+    );
 
     await expect(
       fetcher.requestOperation(contentOperation("listChapters")),
@@ -538,7 +601,10 @@ describe("failures are reported, never widened", () => {
 
   it("gives no contentScopeMode advice for a Qira'at 403", async () => {
     const { fetchImpl } = makeFetch({ apiStatus: 403 });
-    const fetcher = new QuranFetcher("server", serverConfig({}, fetchImpl as never));
+    const fetcher = new QuranFetcher(
+      "server",
+      serverConfig({}, fetchImpl as never),
+    );
 
     const failure = await fetcher
       .requestOperation(contentOperation("listQiraatReaders"))
@@ -553,7 +619,10 @@ describe("failures are reported, never widened", () => {
 
   it("gives no contentScopeMode advice for invalid_scope on explicit scopes", async () => {
     const { fetchImpl } = makeFetch({ tokenError: "invalid_scope" });
-    const fetcher = new QuranFetcher("server", serverConfig({}, fetchImpl as never));
+    const fetcher = new QuranFetcher(
+      "server",
+      serverConfig({}, fetchImpl as never),
+    );
 
     const failure = await fetcher
       .requestOperation(contentOperation("listChapters"), {
@@ -564,7 +633,9 @@ describe("failures are reported, never widened", () => {
         (error: unknown) => error as Error,
       );
 
-    expect(failure?.message).toContain('invalid_scope for "content.quran.read"');
+    expect(failure?.message).toContain(
+      'invalid_scope for "content.quran.read"',
+    );
     expect(failure?.message).not.toContain("contentScopeMode");
   });
 
@@ -613,11 +684,15 @@ describe("failures are reported, never widened", () => {
 });
 
 describe("catalog scope metadata", () => {
-  const contentOperations = Object.entries(operationCatalog.content.v4.operations);
+  const contentOperations = Object.entries(
+    operationCatalog.content.v4.operations,
+  );
   const isQiraat = (path: string) => path.startsWith("/qiraat/");
 
   it("covers every content operation outside Qira'at with exactly one successor", () => {
-    const operations = contentOperations.filter(([, operation]) => !isQiraat(operation.path));
+    const operations = contentOperations.filter(
+      ([, operation]) => !isQiraat(operation.path),
+    );
     expect(operations).toHaveLength(95);
 
     for (const [name, operation] of operations) {
@@ -629,11 +704,15 @@ describe("catalog scope metadata", () => {
     }
 
     // The section records the one reviewed contract its scopes came from, by hash.
-    expect(operationCatalog.content.v4.contractSha256).toMatch(/^[0-9a-f]{64}$/u);
+    expect(operationCatalog.content.v4.contractSha256).toMatch(
+      /^[0-9a-f]{64}$/u,
+    );
   });
 
   it("leaves Qira'at outside the content scope split", () => {
-    const qiraat = contentOperations.filter(([, operation]) => isQiraat(operation.path));
+    const qiraat = contentOperations.filter(([, operation]) =>
+      isQiraat(operation.path),
+    );
     expect(qiraat.length).toBeGreaterThan(0);
     for (const [name, operation] of qiraat) {
       expect(operation.scopes?.granularAnyOf ?? [], name).toEqual([]);
@@ -641,7 +720,9 @@ describe("catalog scope metadata", () => {
   });
 
   it("carries no quota information into the SDK", () => {
-    for (const operation of Object.values(operationCatalog.content.v4.operations)) {
+    for (const operation of Object.values(
+      operationCatalog.content.v4.operations,
+    )) {
       if (!operation.scopes) continue;
       expect(operation.scopes).not.toHaveProperty("quotaBuckets");
       expect(operation.scopes).not.toHaveProperty("rateLimitPolicyId");
@@ -649,10 +730,14 @@ describe("catalog scope metadata", () => {
   });
 
   it("leaves non-content services without content scope metadata", () => {
-    for (const operation of Object.values(operationCatalog.search.v1.operations)) {
+    for (const operation of Object.values(
+      operationCatalog.search.v1.operations,
+    )) {
       expect(operation.scopes).toBeUndefined();
     }
-    for (const operation of Object.values(operationCatalog.auth.v1.operations)) {
+    for (const operation of Object.values(
+      operationCatalog.auth.v1.operations,
+    )) {
       expect(operation.scopes).toBeUndefined();
     }
   });
@@ -661,7 +746,11 @@ describe("catalog scope metadata", () => {
 describe("explicit scopes", () => {
   const unscopedOperation = () => {
     const { scopes: _scopes, ...operation } = contentOperation("listChapters");
-    return { ...operation, operationName: "notInCatalog", path: "/not-in-catalog" };
+    return {
+      ...operation,
+      operationName: "notInCatalog",
+      path: "/not-in-catalog",
+    };
   };
 
   it("lets an operation without catalog scopes take an explicit scope in granular mode", async () => {
@@ -693,7 +782,9 @@ describe("explicit scopes", () => {
         scopes: ["content.quran.read", "content.metadata.read"],
       });
 
-      expect(tokenScopes()).toEqual(["content.metadata.read content.quran.read"]);
+      expect(tokenScopes()).toEqual([
+        "content.metadata.read content.quran.read",
+      ]);
     }
   });
 
@@ -711,25 +802,33 @@ describe("explicit scopes", () => {
 
     client.updateConfig({ scope: "content.quran.read search" });
     await client.chapters.findAll().catch(() => undefined);
-    expect(tokenScopes()).toEqual(["content.quran.read", "content.quran.read search"]);
+    expect(tokenScopes()).toEqual([
+      "content.quran.read",
+      "content.quran.read search",
+    ]);
   });
 
   it("never caches a legacy QuranClient token fetched for a config replaced mid-flight", async () => {
     const tokenScopes: string[] = [];
     let releaseFirstToken: (() => void) | undefined;
-    const fetchImpl = vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
-      if (asHref(url) === TOKEN_URL) {
-        const scope = parseFormBody(init?.body).get("scope") ?? "";
-        tokenScopes.push(scope);
-        if (tokenScopes.length === 1) {
-          await new Promise<void>((resolve) => {
-            releaseFirstToken = resolve;
+    const fetchImpl = vi.fn(
+      async (url: string | URL | Request, init?: RequestInit) => {
+        if (asHref(url) === TOKEN_URL) {
+          const scope = parseFormBody(init?.body).get("scope") ?? "";
+          tokenScopes.push(scope);
+          if (tokenScopes.length === 1) {
+            await new Promise<void>((resolve) => {
+              releaseFirstToken = resolve;
+            });
+          }
+          return Response.json({
+            access_token: `token-for-${scope}`,
+            expires_in: 3600,
           });
         }
-        return Response.json({ access_token: `token-for-${scope}`, expires_in: 3600 });
-      }
-      return Response.json({ chapters: [] });
-    });
+        return Response.json({ chapters: [] });
+      },
+    );
     const client = new QuranClient({
       clientId: "legacy-client",
       clientSecret: "legacy-secret",
@@ -754,20 +853,25 @@ describe("explicit scopes", () => {
     ["clientId", { clientId: "other-client" }],
     ["clientSecret", { clientSecret: "rotated-secret" }],
     ["authBaseUrl", { authBaseUrl: "https://oauth2-prelive.quran.foundation" }],
-  ] as const)("drops the legacy QuranClient token when %s changes", async (_field, change) => {
-    const { calls, fetchImpl } = makeFetch();
-    const client = new QuranClient({
-      clientId: "legacy-client",
-      clientSecret: "legacy-secret",
-      fetch: fetchImpl as never,
-    });
+  ] as const)(
+    "drops the legacy QuranClient token when %s changes",
+    async (_field, change) => {
+      const { calls, fetchImpl } = makeFetch();
+      const client = new QuranClient({
+        clientId: "legacy-client",
+        clientSecret: "legacy-secret",
+        fetch: fetchImpl as never,
+      });
 
-    await client.chapters.findAll().catch(() => undefined);
-    client.updateConfig(change);
-    await client.chapters.findAll().catch(() => undefined);
+      await client.chapters.findAll().catch(() => undefined);
+      client.updateConfig(change);
+      await client.chapters.findAll().catch(() => undefined);
 
-    expect(calls.filter((call) => call.url.endsWith("/oauth2/token"))).toHaveLength(2);
-  });
+      expect(
+        calls.filter((call) => call.url.endsWith("/oauth2/token")),
+      ).toHaveLength(2);
+    },
+  );
 
   it("keeps the legacy QuranClient default of content search", async () => {
     const { fetchImpl, tokenScopes } = makeFetch();
@@ -803,5 +907,180 @@ describe("public browser clients keep their separation", () => {
       // No secret, so no token exchange may be attempted.
       expect(tokenScopes()).toEqual([]);
     }
+  });
+});
+
+describe("omitted contentScopeMode auto-narrowing", () => {
+  const makeGranularOnlyFetch = (options: { rejectAll?: boolean } = {}) => {
+    const tokenScopes: string[] = [];
+    const fetchImpl = vi.fn(
+      (url: string | URL | Request, init?: RequestInit) => {
+        if (asHref(url) === TOKEN_URL) {
+          const requested = parseFormBody(init?.body).get("scope") ?? "";
+          tokenScopes.push(requested);
+          if (
+            options.rejectAll ||
+            requested === "content" ||
+            requested === "post.read"
+          ) {
+            return Promise.resolve(
+              new Response(
+                JSON.stringify({
+                  error: "invalid_scope",
+                  error_description:
+                    'The requested scope is invalid, unknown, or malformed. The OAuth 2.0 Client is not allowed to request scope "content".',
+                }),
+                {
+                  headers: { "content-type": "application/json" },
+                  status: 400,
+                },
+              ),
+            );
+          }
+          return Promise.resolve(
+            new Response(
+              JSON.stringify({
+                access_token: `token-for-${requested}`,
+                expires_in: 3600,
+                scope: requested,
+                token_type: "Bearer",
+              }),
+              { headers: { "content-type": "application/json" }, status: 200 },
+            ),
+          );
+        }
+
+        return Promise.resolve(
+          new Response(JSON.stringify({}), {
+            headers: { "content-type": "application/json" },
+            status: 200,
+          }),
+        );
+      },
+    );
+
+    return { fetchImpl, tokenScopes };
+  };
+
+  it("tries legacy first and auto-narrows once to granular on invalid_scope, sticking for instance lifetime", async () => {
+    const infoSpy = vi
+      .spyOn(console, "info")
+      .mockImplementation(() => undefined);
+    try {
+      const { fetchImpl, tokenScopes } = makeGranularOnlyFetch();
+      const fetcher = new QuranFetcher(
+        "server",
+        serverConfig({}, fetchImpl as never),
+      );
+
+      await fetcher.requestOperation(contentOperation("listChapters"));
+      await fetcher.requestOperation(contentOperation("recitations"));
+      await fetcher.requestOperation(contentOperation("listChapters"));
+
+      expect(tokenScopes).toEqual([
+        "content",
+        "content.quran.read",
+        "content.audio.read",
+      ]);
+      expect(infoSpy).toHaveBeenCalledTimes(1);
+      expect(infoSpy.mock.calls[0]?.[0]).toMatch(
+        /auto-narrowing contentScopeMode to "granular"/iu,
+      );
+    } finally {
+      infoSpy.mockRestore();
+    }
+  });
+
+  it("handles concurrent cold calls cleanly when auto-narrowing", async () => {
+    const infoSpy = vi
+      .spyOn(console, "info")
+      .mockImplementation(() => undefined);
+    try {
+      const { fetchImpl, tokenScopes } = makeGranularOnlyFetch();
+      const fetcher = new QuranFetcher(
+        "server",
+        serverConfig({}, fetchImpl as never),
+      );
+
+      await Promise.all([
+        fetcher.requestOperation(contentOperation("listChapters")),
+        fetcher.requestOperation(contentOperation("listJuzs")),
+      ]);
+
+      expect(tokenScopes).toEqual(["content", "content.quran.read"]);
+      expect(infoSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      infoSpy.mockRestore();
+    }
+  });
+
+  it("never retries explicit legacy or granular modes and never widens from granular", async () => {
+    for (const mode of ["legacy", "granular"] as const) {
+      const { fetchImpl, tokenScopes } = makeGranularOnlyFetch({
+        rejectAll: true,
+      });
+      const fetcher = new QuranFetcher(
+        "server",
+        serverConfig({ contentScopeMode: mode }, fetchImpl as never),
+      );
+
+      await expect(
+        fetcher.requestOperation(contentOperation("listChapters")),
+      ).rejects.toThrow(/invalid_scope/iu);
+
+      expect(tokenScopes).toEqual([
+        mode === "legacy" ? "content" : "content.quran.read",
+      ]);
+    }
+  });
+
+  it("stops after one granular retry when neither legacy nor granular is approved", async () => {
+    const infoSpy = vi
+      .spyOn(console, "info")
+      .mockImplementation(() => undefined);
+    try {
+      const { fetchImpl, tokenScopes } = makeGranularOnlyFetch({
+        rejectAll: true,
+      });
+      const fetcher = new QuranFetcher(
+        "server",
+        serverConfig({}, fetchImpl as never),
+      );
+
+      await expect(
+        fetcher.requestOperation(contentOperation("listChapters")),
+      ).rejects.toThrow(/invalid_scope for "content\.quran\.read"/iu);
+
+      await expect(
+        fetcher.requestOperation(contentOperation("recitations")),
+      ).rejects.toThrow(/invalid_scope for "content\.audio\.read"/iu);
+
+      // Tried legacy once, narrowed to granular and stayed latched; never retried legacy again.
+      expect(tokenScopes).toEqual([
+        "content",
+        "content.quran.read",
+        "content.audio.read",
+      ]);
+    } finally {
+      infoSpy.mockRestore();
+    }
+  });
+
+  it("does not retry explicit scopes with omitted contentScopeMode", async () => {
+    const { fetchImpl, tokenScopes } = makeGranularOnlyFetch({
+      rejectAll: true,
+    });
+    const fetcher = new QuranFetcher(
+      "server",
+      serverConfig({}, fetchImpl as never),
+    );
+
+    await expect(
+      fetcher.requestOperation(contentOperation("listChapters"), {
+        scopes: ["content"],
+      }),
+    ).rejects.toThrow(/invalid_scope for "content"/iu);
+
+    expect(tokenScopes).toEqual(["content"]);
   });
 });

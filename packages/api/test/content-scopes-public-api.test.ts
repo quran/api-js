@@ -237,4 +237,86 @@ describe("path resolution is specific, not greedy", () => {
       "content.metadata.read",
     ]);
   });
+
+  it("auto-narrows omitted contentScopeMode from legacy to granular on invalid_scope across public calls", async () => {
+    const scopes: string[] = [];
+    const infoSpy = vi
+      .spyOn(console, "info")
+      .mockImplementation(() => undefined);
+    try {
+      const fetchImpl = vi.fn(
+        (url: string | URL | Request, init?: RequestInit) => {
+          const href =
+            typeof url === "string"
+              ? url
+              : url instanceof URL
+                ? url.href
+                : url.url;
+          if (href.startsWith(TOKEN_URL)) {
+            const requested =
+              (init?.body instanceof URLSearchParams
+                ? init.body
+                : new URLSearchParams(
+                    typeof init?.body === "string" ? init.body : "",
+                  )
+              ).get("scope") ?? "";
+            scopes.push(requested);
+            if (requested === "content") {
+              return Promise.resolve(
+                new Response(
+                  JSON.stringify({
+                    error: "invalid_scope",
+                    error_description: "The requested scope is invalid.",
+                  }),
+                  {
+                    headers: { "content-type": "application/json" },
+                    status: 400,
+                  },
+                ),
+              );
+            }
+            return Promise.resolve(
+              new Response(
+                JSON.stringify({
+                  access_token: `token-${requested}`,
+                  expires_in: 3600,
+                  scope: requested,
+                  token_type: "Bearer",
+                }),
+                {
+                  headers: { "content-type": "application/json" },
+                  status: 200,
+                },
+              ),
+            );
+          }
+
+          return Promise.resolve(
+            new Response(JSON.stringify({ chapters: [], translations: [] }), {
+              headers: { "content-type": "application/json" },
+              status: 200,
+            }),
+          );
+        },
+      );
+
+      const client = createServerClient({
+        clientId: "granular-client",
+        clientSecret: "granular-secret",
+        fetch: fetchImpl as never,
+      });
+
+      await client.content.v4.chapters.list();
+      await client.content.v4.resources.translations.list();
+
+      expect(scopes).toEqual([
+        "content",
+        "content.quran.read",
+        "content.translations.read",
+      ]);
+      expect(infoSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      infoSpy.mockRestore();
+    }
+  });
 });

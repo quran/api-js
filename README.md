@@ -41,7 +41,8 @@ const client = createServerClient({
   clientId: process.env.CLIENT_ID!,
   clientSecret: process.env.CLIENT_SECRET!,
   // Newly issued backend credentials use granular content scopes (e.g. content.quran.read).
-  // Omit this option if your existing credentials were granted the legacy `content` scope.
+  // Omit to auto-narrow from "legacy" to "granular" on invalid_scope, or pass "granular"
+  // explicitly to skip the initial legacy check.
   contentScopeMode: "granular",
 });
 

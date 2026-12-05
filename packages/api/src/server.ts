@@ -82,9 +82,11 @@ export type {
 /**
  * Create a server-side Quran Foundation API client.
  *
- * Pass `contentScopeMode: "granular"` for newly created apps whose credentials were issued with
- * granular Content scopes (`content.quran.read`, `content.audio.read`, etc.); `"legacy"` remains
- * the default for backwards compatibility with older credentials granted the `content` umbrella.
+ * When `contentScopeMode` is omitted, tries `"legacy"` (`content`) first and automatically
+ * narrows once to `"granular"` if the token endpoint rejects with `invalid_scope`, sticking to
+ * `"granular"` for the lifetime of this client instance. Pass `contentScopeMode: "granular"`
+ * explicitly for newly created apps to skip the initial `"legacy"` check, or pass `"legacy"`
+ * explicitly to disallow auto-narrowing. Neither explicit mode retries on `invalid_scope`.
  *
  * Typed convenience helpers (`chapters`, `verses`, `search`, `resources`, etc.) default `language`
  * to `Language.ARABIC` (`"ar"`); override via `defaults: { language: Language.ENGLISH }` or per-call

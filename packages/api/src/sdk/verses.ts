@@ -69,8 +69,9 @@ const withAudioParam = ({
  * Verses API methods.
  *
  * Listing methods (`findByChapter`, `findByPage`, `findByJuz`, `findByHizb`, `findByRub`,
- * `findByRange`) return `Verse[]`; use the matching `*Response` methods (such as
- * `findByChapterResponse`) to access both `verses` and `pagination` metadata.
+ * `findByRange`) return a single page of `Verse[]` (10 verses by default, up to 50 via `perPage`).
+ * Use the matching `*Response` methods (such as `findByChapterResponse`) to access both `verses`
+ * and `pagination` metadata (`currentPage`, `nextPage`, `totalPages`, `totalRecords`).
  */
 export class QuranVerses {
   constructor(private fetcher: QuranFetchClient) {}
