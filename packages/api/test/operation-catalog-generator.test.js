@@ -381,6 +381,107 @@ describe("operation catalog generator", () => {
       ).rejects.toThrow(/has no contracts\/alt\/v2\.json/u);
     });
 
+    describe("contract coverage", () => {
+      const contractWith = (operations) =>
+        `${JSON.stringify({ contractVersion: "content-scopes.v1", operations }, null, 2)}\n`;
+      const granular = { granularAnyOf: ["content.quran.read"], legacyAnyOf: ["content"] };
+      const listChapters = {
+        gatewayPath: "/api/v4/chapters",
+        method: "GET",
+        openApiPath: "/chapters",
+        routeId: "content.v4.chapters",
+      };
+
+      it("generates when every contract operation has a catalog entry", async () => {
+        const { generateCatalogs, hashContract } = await catalogModule;
+        const contractText = contractWith([listChapters]);
+
+        const catalogs = await generateCatalogs({
+          sourceDir: await writeScopedSource(hashContract(contractText), contractText),
+        });
+        expect(catalogs.operationCatalog.content.v4.operations.listChapters).toBeDefined();
+      });
+
+      it("fails listing every contract operation the catalog does not cover", async () => {
+        const { generateCatalogs, hashContract } = await catalogModule;
+        const contractText = contractWith([
+          listChapters,
+          {
+            gatewayPath: "/api/v4/mushafs",
+            method: "GET",
+            openApiPath: null,
+            routeId: "content.v4.supplemental.mushafs",
+          },
+          {
+            gatewayPath: "/api/v4/verses/filter",
+            method: "GET",
+            openApiPath: "/verses/filter",
+            routeId: "content.v4.supplemental.verses.filter",
+          },
+        ]);
+
+        const generation = generateCatalogs({
+          sourceDir: await writeScopedSource(hashContract(contractText), contractText),
+        });
+        await expect(generation).rejects.toThrow(
+          /2 content scope contract operation\(s\) at .* have no generated catalog entry/u,
+        );
+        await expect(generation).rejects.toThrow(
+          "- content.v4.supplemental.mushafs (GET /api/v4/mushafs): it has no OpenAPI operation",
+        );
+        await expect(generation).rejects.toThrow(
+          "- content.v4.supplemental.verses.filter (GET /api/v4/verses/filter): " +
+            "no catalog operation has path /verses/filter",
+        );
+      });
+
+      it("matches templated and Quran Reflect paths the way the catalog normalizes them", async () => {
+        const { findUncoveredContractOperations } = await catalogModule;
+        const section = {
+          operations: {
+            getAudioQari: { method: "get", path: "/audio/qaris/{id}", scopes: granular },
+            postsControllerFeed: {
+              method: "get",
+              path: "/quran-reflect/v1/posts/feed",
+              scopes: granular,
+            },
+          },
+        };
+        const contractText = contractWith([
+          {
+            gatewayPath: "/api/v4/audio/qaris/:id",
+            method: "GET",
+            openApiPath: "/audio/qaris/{id}",
+            routeId: "content.v4.supplemental.audio.qaris.id",
+          },
+          {
+            gatewayPath: "/v1/posts/feed",
+            method: "GET",
+            openApiPath: "/quran-reflect/v1/posts/feed",
+            routeId: "quran-reflect.v1.posts-feed",
+          },
+        ]);
+
+        expect(findUncoveredContractOperations({ contractText, section })).toEqual([]);
+        expect(findUncoveredContractOperations({ contractText: null, section })).toEqual([]);
+      });
+
+      it("reports a covered path whose catalog entry has no granular scopes", async () => {
+        const { findUncoveredContractOperations } = await catalogModule;
+        const contractText = contractWith([listChapters]);
+        const section = { operations: { listChapters: { method: "get", path: "/chapters" } } };
+
+        expect(findUncoveredContractOperations({ contractText, section })).toEqual([
+          {
+            gatewayPath: "/api/v4/chapters",
+            method: "GET",
+            reason: "its catalog operation /chapters has no granular scopes (no x-qf-scopes)",
+            routeId: "content.v4.chapters",
+          },
+        ]);
+      });
+    });
+
     it("rejects a malformed recorded contractSha256 in the pin", async () => {
       const { generateCatalogs } = await loadCatalogModule({
         pin: JSON.stringify({ contractSha256: "ecfced43", ref: "a".repeat(40), repository: "quran/qf-api-docs" }),

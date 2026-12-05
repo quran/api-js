@@ -338,6 +338,111 @@
             ]
           }
         },
+        "listAudioQaris": {
+          "auth": "app",
+          "method": "get",
+          "path": "/audio/qaris",
+          "scopes": {
+            "contractVersion": "content-scopes/v1",
+            "granularAnyOf": [
+              "content.audio.read"
+            ],
+            "legacyAnyOf": [
+              "content.read",
+              "content"
+            ]
+          }
+        },
+        "getAudioQari": {
+          "auth": "app",
+          "method": "get",
+          "path": "/audio/qaris/{id}",
+          "scopes": {
+            "contractVersion": "content-scopes/v1",
+            "granularAnyOf": [
+              "content.audio.read"
+            ],
+            "legacyAnyOf": [
+              "content.read",
+              "content"
+            ]
+          }
+        },
+        "listAudioQariAudioFiles": {
+          "auth": "app",
+          "method": "get",
+          "path": "/audio/qaris/{id}/audio_files/{ext}",
+          "scopes": {
+            "contractVersion": "content-scopes/v1",
+            "granularAnyOf": [
+              "content.audio.read"
+            ],
+            "legacyAnyOf": [
+              "content.read",
+              "content"
+            ]
+          }
+        },
+        "listRelatedAudioQaris": {
+          "auth": "app",
+          "method": "get",
+          "path": "/audio/qaris/related/{id}",
+          "scopes": {
+            "contractVersion": "content-scopes/v1",
+            "granularAnyOf": [
+              "content.audio.read"
+            ],
+            "legacyAnyOf": [
+              "content.read",
+              "content"
+            ]
+          }
+        },
+        "listAudioSections": {
+          "auth": "app",
+          "method": "get",
+          "path": "/audio/sections",
+          "scopes": {
+            "contractVersion": "content-scopes/v1",
+            "granularAnyOf": [
+              "content.audio.read"
+            ],
+            "legacyAnyOf": [
+              "content.read",
+              "content"
+            ]
+          }
+        },
+        "listAudioSurahs": {
+          "auth": "app",
+          "method": "get",
+          "path": "/audio/surahs",
+          "scopes": {
+            "contractVersion": "content-scopes/v1",
+            "granularAnyOf": [
+              "content.audio.read"
+            ],
+            "legacyAnyOf": [
+              "content.read",
+              "content"
+            ]
+          }
+        },
+        "getAudioSurah": {
+          "auth": "app",
+          "method": "get",
+          "path": "/audio/surahs/{id}",
+          "scopes": {
+            "contractVersion": "content-scopes/v1",
+            "granularAnyOf": [
+              "content.audio.read"
+            ],
+            "legacyAnyOf": [
+              "content.read",
+              "content"
+            ]
+          }
+        },
         "listChapters": {
           "auth": "app",
           "method": "get",
@@ -417,6 +522,21 @@
           "auth": "app",
           "method": "get",
           "path": "/hadith_references/count_within_range",
+          "scopes": {
+            "contractVersion": "content-scopes/v1",
+            "granularAnyOf": [
+              "content.hadith.read"
+            ],
+            "legacyAnyOf": [
+              "content.read",
+              "content"
+            ]
+          }
+        },
+        "hadithByUrn": {
+          "auth": "app",
+          "method": "get",
+          "path": "/hadith_references/by_urn/{urn}",
           "scopes": {
             "contractVersion": "content-scopes/v1",
             "granularAnyOf": [
@@ -612,6 +732,21 @@
           "auth": "app",
           "method": "get",
           "path": "/verses/random",
+          "scopes": {
+            "contractVersion": "content-scopes/v1",
+            "granularAnyOf": [
+              "content.quran.read"
+            ],
+            "legacyAnyOf": [
+              "content.read",
+              "content"
+            ]
+          }
+        },
+        "versesFilter": {
+          "auth": "app",
+          "method": "get",
+          "path": "/verses/filter",
           "scopes": {
             "contractVersion": "content-scopes/v1",
             "granularAnyOf": [
@@ -983,6 +1118,21 @@
             ]
           }
         },
+        "wordByWordTranslations": {
+          "auth": "app",
+          "method": "get",
+          "path": "/resources/word_by_word_translations",
+          "scopes": {
+            "contractVersion": "content-scopes/v1",
+            "granularAnyOf": [
+              "content.translations.read"
+            ],
+            "legacyAnyOf": [
+              "content.read",
+              "content"
+            ]
+          }
+        },
         "tafsirs": {
           "auth": "app",
           "method": "get",
@@ -1021,6 +1171,21 @@
             "contractVersion": "content-scopes/v1",
             "granularAnyOf": [
               "content.audio.read"
+            ],
+            "legacyAnyOf": [
+              "content.read",
+              "content"
+            ]
+          }
+        },
+        "listMushafs": {
+          "auth": "app",
+          "method": "get",
+          "path": "/mushafs",
+          "scopes": {
+            "contractVersion": "content-scopes/v1",
+            "granularAnyOf": [
+              "content.quran.read"
             ],
             "legacyAnyOf": [
               "content.read",
@@ -1793,7 +1958,7 @@
       },
       "service": "content",
       "version": "v4",
-      "contractSha256": "0bba34fad8ac4ecc6d782eff14ae8f5cf50bac1784c832d5d1eb7d7f8be0ed36"
+      "contractSha256": "898e0a33b9584385f2a34a8cbb85edd890af54135d5e8bc150552dc7d5623a1d"
     }
   },
   "oauth2": {
