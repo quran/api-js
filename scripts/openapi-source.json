@@ -18,7 +18,6 @@
     "To update: point `ref` at the approved qf-api-docs commit, set `contractSha256` to that",
     "revision's contracts/content-scopes/v1.sha256 after reviewing the contract change, run",
     "`pnpm --filter @quranjs/api generate:operation-catalogs`, and commit all three together.",
-
     "",
     "Content scopes are resolved only on the `client_credentials` branch of `applyAuthHeaders`,",
     "where `sub` equals the client id; the `user` branch sends the session's existing token",
