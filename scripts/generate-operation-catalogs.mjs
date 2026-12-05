@@ -467,7 +467,7 @@ const readSpecs = async ({ sourceDir, sourceRef, sourceUrl: sourceUrlOption } = 
     );
   }
 
-  return specs;
+  return { contractText, source, specs };
 };
 
 const visitOperations = (spec, callback) => {
@@ -614,8 +614,70 @@ const addOauth2Operations = ({ catalog, publicCatalog, spec }) => {
   });
 };
 
+/**
+ * List the content scope contract operations that have no entry in the generated content section.
+ *
+ * The catalog is built from the OpenAPI operations, and the contract from the scope spreadsheet
+ * plus owner-assigned routes, so the two can disagree: a contract route the OpenAPI document does
+ * not publish (a null `openApiPath`) never reaches the catalog, and the SDK then has no raw
+ * operation for it. Comparing the two at generation time makes such a gap fail the build instead
+ * of surfacing later as an unreachable route.
+ *
+ * @param {object} options
+ * @param {string | null | undefined} options.contractText - the contract the specs were verified against.
+ * @param {object} options.section - the generated `content.v4` catalog section.
+ * An entry that exists without granular scopes counts as uncovered too.
+ *
+ * @returns {Array<{ routeId: string, method: string, gatewayPath: string, reason: string }>}
+ */
+export const findUncoveredContractOperations = ({ contractText, section }) => {
+  if (contractText == null) return [];
+
+  // A catalog entry without granular scopes is no better than none: in granular mode the SDK has
+  // no scope to request for it, so the route stays unreachable.
+  const scopedBy = new Map(
+    Object.values(section.operations).map(({ method, path: operationPath, scopes }) => [
+      `${method} ${operationPath}`,
+      Boolean(scopes?.granularAnyOf?.length),
+    ]),
+  );
+
+  return (JSON.parse(contractText).operations ?? []).flatMap((operation) => {
+    const { gatewayPath, method, openApiPath, routeId } = operation;
+    if (!openApiPath) {
+      return [{ gatewayPath, method, reason: "it has no OpenAPI operation", routeId }];
+    }
+
+    const catalogPath = normalizeOperationPath(openApiPath, "content");
+    const scoped = scopedBy.get(`${method.toLowerCase()} ${catalogPath}`);
+    if (scoped) return [];
+
+    const reason =
+      scoped === false
+        ? `its catalog operation ${catalogPath} has no granular scopes (no x-qf-scopes)`
+        : `no catalog operation has path ${catalogPath}`;
+    return [{ gatewayPath, method, reason, routeId }];
+  });
+};
+
+const assertContractCoverage = ({ contractText, section, source }) => {
+  const uncovered = findUncoveredContractOperations({ contractText, section });
+  if (uncovered.length === 0) return;
+
+  throw new Error(
+    [
+      `${uncovered.length} content scope contract operation(s) at ${source} have no generated ` +
+        "catalog entry, so the SDK could not call them:",
+      ...uncovered.map(
+        ({ gatewayPath, method, reason, routeId }) => `- ${routeId} (${method} ${gatewayPath}): ${reason}`,
+      ),
+      "Publish each one in the qf-api-docs OpenAPI document with x-qf-scopes, then re-pin.",
+    ].join("\n"),
+  );
+};
+
 export const generateCatalogs = async (options = {}) => {
-  const specs = await readSpecs(options);
+  const { contractText, source, specs } = await readSpecs(options);
   const operationCatalog = createOperationCatalog();
   const publicOperationCatalog = createPublicOperationCatalog();
 
@@ -649,6 +711,12 @@ export const generateCatalogs = async (options = {}) => {
     catalog: operationCatalog,
     publicCatalog: publicOperationCatalog,
     spec: specs.userRelated,
+  });
+
+  assertContractCoverage({
+    contractText,
+    section: getCatalogSection(operationCatalog, "content", "v4"),
+    source,
   });
 
   return {
