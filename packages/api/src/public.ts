@@ -77,7 +77,7 @@ export type {
   UserSyncSuccess,
   UserSyncFacade,
 } from "@/types";
-export type { TokenStorage, UserSession } from "@/types";
+export type { AuthorizeUrlQuery, TokenStorage, UserSession } from "@/types";
 
 export const createPublicClient = (config: PublicClientConfig) => {
   if ((config as PublicClientConfig & { clientSecret?: string }).clientSecret) {

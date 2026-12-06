@@ -78,6 +78,7 @@ export type {
   UserSyncSuccess,
   UserSyncFacade,
 } from "@/types";
+export type { AuthorizeUrlQuery } from "@/types";
 
 export const createServerClient = (config: ServerClientConfig) => {
   return createRuntimeClient("server", {
