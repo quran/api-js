@@ -76,6 +76,28 @@ export interface QuranClientConfig {
   scope?: string;
 }
 
+/**
+ * Query for `client.oauth2.authorizeUrl()` / `client.oauth2.v1.authorizeUrl()`.
+ *
+ * Authorization parameters such as `client_id`, `redirect_uri`, `state` or `prompt` are passed
+ * through to the Quran ID `/oauth2/auth` URL as they are (camelCase keys are sent in
+ * snake_case).
+ */
+export interface AuthorizeUrlQuery {
+  /**
+   * Show the Quran ID account chooser when the browser is already signed in, so the user can
+   * pick "Continue" (keep the current account) or "Use another account". Use it for a "switch
+   * account" button.
+   *
+   * `true` adds `qid_select_account=1`; `false` or omitted adds nothing. This is a Quran ID
+   * parameter because the authorization server does not support the OpenID Connect
+   * `prompt=select_account` value, so `prompt: "select_account"` throws: use
+   * `selectAccount: true` instead. `prompt: "login"` still forces the sign-in form.
+   */
+  selectAccount?: boolean;
+  [key: string]: string | number | boolean | undefined;
+}
+
 export interface UserSession {
   accessToken: string;
   refreshToken?: string;
