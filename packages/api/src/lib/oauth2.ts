@@ -6,6 +6,8 @@ const { decamelize } = humps;
 /**
  * Quran ID's own authorize parameter for the account chooser. The authorization server does not
  * support `prompt=select_account`, so the hosted sign-in page reads this parameter instead.
+ * Quran ID now shows the chooser by default, so the parameter is only kept for the deprecated
+ * `selectAccount` option.
  */
 export const ACCOUNT_CHOOSER_PARAM = "qid_select_account";
 

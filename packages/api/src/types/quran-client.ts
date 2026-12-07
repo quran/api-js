@@ -85,14 +85,15 @@ export interface QuranClientConfig {
  */
 export interface AuthorizeUrlQuery {
   /**
-   * Show the Quran ID account chooser when the browser is already signed in, so the user can
-   * pick "Continue" (keep the current account) or "Use another account". Use it for a "switch
-   * account" button.
+   * `true` adds `qid_select_account=1`, the Quran ID parameter that asked for the account
+   * chooser ("Continue" keeps the current account, "Use another account" signs in a different
+   * one); `false` or omitted adds nothing. The authorization server does not support the OpenID
+   * Connect `prompt=select_account` value, so `prompt: "select_account"` throws.
+   * `prompt: "login"` still forces the sign-in form.
    *
-   * `true` adds `qid_select_account=1`; `false` or omitted adds nothing. This is a Quran ID
-   * parameter because the authorization server does not support the OpenID Connect
-   * `prompt=select_account` value, so `prompt: "select_account"` throws: use
-   * `selectAccount: true` instead. `prompt: "login"` still forces the sign-in form.
+   * @deprecated Quran ID now shows the account chooser by default whenever the browser is
+   * already signed in, so this option is no longer needed. `selectAccount: true` still adds
+   * `qid_select_account=1`, which Quran ID keeps accepting.
    */
   selectAccount?: boolean;
   [key: string]: string | number | boolean | undefined;
