@@ -89,7 +89,6 @@ export interface AuthorizeUrlQuery {
    * chooser ("Continue" keeps the current account, "Use another account" signs in a different
    * one); `false` or omitted adds nothing. The authorization server does not support the OpenID
    * Connect `prompt=select_account` value, so `prompt: "select_account"` throws.
-   * `prompt: "login"` still forces the sign-in form.
    *
    * @deprecated Quran ID now shows the account chooser by default whenever the browser is
    * already signed in, so this option is no longer needed. `selectAccount: true` still adds
