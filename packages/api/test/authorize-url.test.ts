@@ -80,7 +80,7 @@ describe.each(Object.entries(clients))(
         expect(() =>
           createClient().oauth2.v1.authorizeUrl({ ...baseQuery, prompt }),
         ).toThrowError(
-          'prompt: "select_account" is not supported; use selectAccount: true instead',
+          'prompt: "select_account" is not supported; Quran ID shows the account chooser by default',
         );
       },
     );

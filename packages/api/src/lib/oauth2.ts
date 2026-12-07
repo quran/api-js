@@ -32,7 +32,7 @@ export const toAuthorizeParams = (query: AuthorizeUrlQuery): ApiParams => {
     if (name === "prompt" && typeof value === "string") {
       if (value.split(/\s+/).includes("select_account")) {
         throw new Error(
-          'prompt: "select_account" is not supported; use selectAccount: true instead',
+          'prompt: "select_account" is not supported; Quran ID shows the account chooser by default',
         );
       }
     }
