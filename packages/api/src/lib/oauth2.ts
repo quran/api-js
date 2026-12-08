@@ -23,7 +23,8 @@ const UNSUPPORTED_AUTHORIZE_PARAMS = new Set([
 export const toAuthorizeParams = (
   query: AuthorizeUrlQuery,
 ): AuthorizeUrlQuery => {
-  for (const [key, value] of Object.entries(query)) {
+  // `unknown`: untyped callers may pass `null`, which the type does not allow.
+  for (const [key, value] of Object.entries(query) as [string, unknown][]) {
     if (value === undefined || value === null) continue;
 
     if (UNSUPPORTED_AUTHORIZE_PARAMS.has(decamelize(key))) {
