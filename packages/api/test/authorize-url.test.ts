@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import operationCatalog from "../src/generated/specs/operation-catalog.json";
+import publicOperationCatalog from "../src/generated/specs/public-operation-catalog.json";
 import { createPublicClient } from "../src/public";
 import { createServerClient } from "../src/server";
 
@@ -132,6 +134,22 @@ describe.each(Object.entries(clients))(
 
       expect("logout" in client.oauth2).toBe(false);
       expect("logout" in client.oauth2.v1).toBe(false);
+      expect("revokeOidcSession" in client.raw.oauth2.v1).toBe(false);
+      expect("revokeOidcSession" in client.oauth2.v1.raw).toBe(false);
     });
   },
 );
+
+describe("generated operation catalogs", () => {
+  it.each([
+    ["operation-catalog.json", operationCatalog],
+    ["public-operation-catalog.json", publicOperationCatalog],
+  ])("%s has no OpenID Connect logout operation", (_name, catalog) => {
+    const { operations } = catalog.oauth2.v1;
+
+    expect("revokeOidcSession" in operations).toBe(false);
+    expect(
+      Object.values(operations).map((operation) => operation.path),
+    ).not.toContain("/oauth2/sessions/logout");
+  });
+});
