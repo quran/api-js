@@ -82,9 +82,24 @@ export interface QuranClientConfig {
  * Authorization parameters such as `client_id`, `redirect_uri`, `response_type`, `scope` or
  * `state` are passed through to the Quran ID `/oauth2/auth` URL as they are (camelCase keys are
  * sent in snake_case).
+ *
+ * Quran ID does not support `prompt`, `login_hint`, `max_age`, `id_token_hint`,
+ * `select_account` or `qid_select_account` for partner apps (it shows its account chooser by
+ * default), so these keys are typed `never` and `authorizeUrl()` throws if one is set.
  */
 export interface AuthorizeUrlQuery {
   [key: string]: string | number | boolean | undefined;
+  idTokenHint?: never;
+  id_token_hint?: never;
+  loginHint?: never;
+  login_hint?: never;
+  maxAge?: never;
+  max_age?: never;
+  prompt?: never;
+  qidSelectAccount?: never;
+  qid_select_account?: never;
+  selectAccount?: never;
+  select_account?: never;
 }
 
 export interface UserSession {

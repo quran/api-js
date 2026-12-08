@@ -63,6 +63,70 @@ describe.each(Object.entries(clients))(
       expect(params.get("redirect_uri")).toBe("http://localhost:3000/callback");
     });
 
+    it.each([
+      "prompt",
+      "selectAccount",
+      "select_account",
+      "qidSelectAccount",
+      "qid_select_account",
+      "loginHint",
+      "login_hint",
+      "maxAge",
+      "max_age",
+      "idTokenHint",
+      "id_token_hint",
+    ])("rejects %s, which Quran ID does not support", (key) => {
+      const client = createClient();
+
+      for (const authorizeUrl of [
+        client.oauth2.authorizeUrl,
+        client.oauth2.v1.authorizeUrl,
+      ]) {
+        expect(() => authorizeUrl({ ...baseQuery, [key]: "1" })).toThrowError(
+          new Error(`${key} is not supported by Quran ID`),
+        );
+      }
+    });
+
+    it("rejects the removed options at compile time", () => {
+      const authorizeUrl = createClient().oauth2.v1.authorizeUrl;
+
+      expect(() =>
+        authorizeUrl({
+          ...baseQuery,
+          // @ts-expect-error - prompt is not supported by Quran ID
+          prompt: "login",
+        }),
+      ).toThrow();
+      expect(() =>
+        authorizeUrl({
+          ...baseQuery,
+          // @ts-expect-error - selectAccount was removed
+          selectAccount: true,
+        }),
+      ).toThrow();
+      expect(() =>
+        authorizeUrl({
+          ...baseQuery,
+          // @ts-expect-error - login_hint is not supported by Quran ID
+          login_hint: "a@b.c",
+        }),
+      ).toThrow();
+    });
+
+    it("treats an undefined or null unsupported key as omitted", () => {
+      const client = createClient();
+
+      expect(
+        client.oauth2.v1.authorizeUrl({
+          ...baseQuery,
+          prompt: undefined,
+          // @ts-expect-error - runtime guard for untyped callers
+          maxAge: null,
+        }),
+      ).toBe(client.oauth2.v1.authorizeUrl(baseQuery));
+    });
+
     it("has no OpenID Connect logout helper", () => {
       const client = createClient();
 
