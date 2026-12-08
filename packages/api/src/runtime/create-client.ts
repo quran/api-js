@@ -21,7 +21,6 @@ import type {
 } from "@/types";
 import { operationCatalog } from "@/generated/contracts";
 import { toUserSession } from "@/lib/http-utils";
-import { toAuthorizeParams } from "@/lib/oauth2";
 import { createGeneratedGroups, createRawClient } from "@/lib/runtime-utils";
 import { replacePathParams } from "@/lib/url";
 import { createAnalyticsFacade } from "@/runtime/analytics";
@@ -296,11 +295,7 @@ const createOAuth2Facade = (
 
   return {
     authorizeUrl: (query: AuthorizeUrlQuery) =>
-      fetcher.buildServiceUrl(
-        "oauth2",
-        "/oauth2/auth",
-        toAuthorizeParams(query),
-      ),
+      fetcher.buildServiceUrl("oauth2", "/oauth2/auth", query),
     exchangeCode: (params: {
       code: string;
       codeVerifier?: string;
@@ -347,11 +342,6 @@ const createOAuth2Facade = (
         method: "POST",
       });
     },
-    logout: (query?: ApiParams) =>
-      fetcher.request("oauth2", "/oauth2/sessions/logout", query, {
-        auth: "none",
-        method: "GET",
-      }),
     raw,
     refresh: async (refreshToken?: string) => {
       const currentSession = await fetcher.getUserSession();

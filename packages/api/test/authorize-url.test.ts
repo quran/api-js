@@ -33,120 +33,41 @@ const searchParams = (url: string) => new URL(url).searchParams;
 describe.each(Object.entries(clients))(
   "%s client authorizeUrl",
   (_name, createClient) => {
-    it("adds qid_select_account=1 for selectAccount: true", () => {
+    it("passes the authorization parameters through to /oauth2/auth", () => {
       const client = createClient();
 
       for (const authorizeUrl of [
         client.oauth2.authorizeUrl,
         client.oauth2.v1.authorizeUrl,
       ]) {
-        const url = authorizeUrl({ ...baseQuery, selectAccount: true });
-        const params = searchParams(url);
+        const url = authorizeUrl(baseQuery);
 
         expect(url.startsWith("http://localhost:5444/oauth2/auth?")).toBe(true);
-        expect(params.get("qid_select_account")).toBe("1");
-        expect(params.get("client_id")).toBe("client-id");
-        expect(params.has("select_account")).toBe(false);
+        expect(Object.fromEntries(searchParams(url))).toEqual(baseQuery);
       }
     });
 
-    it("adds nothing when selectAccount is false or omitted", () => {
-      const client = createClient();
-      const withoutOption = client.oauth2.v1.authorizeUrl(baseQuery);
-
-      expect(
-        client.oauth2.v1.authorizeUrl({ ...baseQuery, selectAccount: false }),
-      ).toBe(withoutOption);
-      expect(searchParams(withoutOption).has("qid_select_account")).toBe(false);
-      expect(searchParams(withoutOption).has("select_account")).toBe(false);
-    });
-
-    it("keeps prompt=login next to selectAccount", () => {
+    it("sends camelCase keys in snake_case", () => {
       const params = searchParams(
         createClient().oauth2.v1.authorizeUrl({
-          ...baseQuery,
-          prompt: "login",
-          selectAccount: true,
+          clientId: "client-id",
+          codeChallenge: "challenge",
+          codeChallengeMethod: "S256",
+          redirectUri: "http://localhost:3000/callback",
         }),
       );
 
-      expect(params.get("prompt")).toBe("login");
-      expect(params.get("qid_select_account")).toBe("1");
+      expect(params.get("client_id")).toBe("client-id");
+      expect(params.get("code_challenge")).toBe("challenge");
+      expect(params.get("code_challenge_method")).toBe("S256");
+      expect(params.get("redirect_uri")).toBe("http://localhost:3000/callback");
     });
 
-    it.each(["select_account", "login select_account"])(
-      "rejects prompt %j and points to selectAccount",
-      (prompt) => {
-        expect(() =>
-          createClient().oauth2.v1.authorizeUrl({ ...baseQuery, prompt }),
-        ).toThrowError(
-          'prompt: "select_account" is not supported; Quran ID shows the account chooser by default',
-        );
-      },
-    );
-
-    it("rejects a selectAccount value that is not a boolean", () => {
-      expect(() =>
-        createClient().oauth2.v1.authorizeUrl({
-          ...baseQuery,
-          // @ts-expect-error - runtime guard for untyped callers
-          selectAccount: "true",
-        }),
-      ).toThrowError(new TypeError("selectAccount must be true or false"));
-    });
-
-    it("treats selectAccount: null like an omitted option", () => {
+    it("has no OpenID Connect logout helper", () => {
       const client = createClient();
 
-      expect(
-        client.oauth2.v1.authorizeUrl({
-          ...baseQuery,
-          // @ts-expect-error - runtime guard for untyped callers
-          selectAccount: null,
-        }),
-      ).toBe(client.oauth2.v1.authorizeUrl(baseQuery));
-    });
-
-    it("rejects select_account and points to selectAccount", () => {
-      expect(() =>
-        createClient().oauth2.v1.authorizeUrl({
-          ...baseQuery,
-          select_account: true,
-        }),
-      ).toThrowError(
-        "select_account is not supported; use selectAccount instead",
-      );
-    });
-
-    it("keeps a raw qid_select_account=1 and rejects other values", () => {
-      const client = createClient();
-
-      expect(
-        searchParams(
-          client.oauth2.v1.authorizeUrl({
-            ...baseQuery,
-            qid_select_account: "1",
-          }),
-        ).get("qid_select_account"),
-      ).toBe("1");
-      expect(() =>
-        client.oauth2.v1.authorizeUrl({
-          ...baseQuery,
-          qid_select_account: true,
-        }),
-      ).toThrowError(
-        'qid_select_account must be "1"; use selectAccount: true instead',
-      );
-    });
-
-    it("rejects qid_select_account next to selectAccount", () => {
-      expect(() =>
-        createClient().oauth2.v1.authorizeUrl({
-          ...baseQuery,
-          qid_select_account: "1",
-          selectAccount: true,
-        }),
-      ).toThrowError(/selectAccount or qid_select_account/);
+      expect("logout" in client.oauth2).toBe(false);
+      expect("logout" in client.oauth2.v1).toBe(false);
     });
   },
 );

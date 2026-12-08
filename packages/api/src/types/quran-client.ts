@@ -79,22 +79,11 @@ export interface QuranClientConfig {
 /**
  * Query for `client.oauth2.authorizeUrl()` / `client.oauth2.v1.authorizeUrl()`.
  *
- * Authorization parameters such as `client_id`, `redirect_uri`, `state` or `prompt` are passed
- * through to the Quran ID `/oauth2/auth` URL as they are (camelCase keys are sent in
- * snake_case).
+ * Authorization parameters such as `client_id`, `redirect_uri`, `response_type`, `scope` or
+ * `state` are passed through to the Quran ID `/oauth2/auth` URL as they are (camelCase keys are
+ * sent in snake_case).
  */
 export interface AuthorizeUrlQuery {
-  /**
-   * `true` adds `qid_select_account=1`, the Quran ID parameter that asked for the account
-   * chooser ("Continue" keeps the current account, "Use another account" signs in a different
-   * one); `false` or omitted adds nothing. The authorization server does not support the OpenID
-   * Connect `prompt=select_account` value, so `prompt: "select_account"` throws.
-   *
-   * @deprecated Quran ID now shows the account chooser by default whenever the browser is
-   * already signed in, so this option is no longer needed. `selectAccount: true` still adds
-   * `qid_select_account=1`, which Quran ID keeps accepting.
-   */
-  selectAccount?: boolean;
   [key: string]: string | number | boolean | undefined;
 }
 
