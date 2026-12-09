@@ -297,11 +297,6 @@ const createOAuth2Facade = (
         "Token introspection requires @quranjs/api/server or a backend.",
       );
     },
-    logout: (query?: ApiParams) =>
-      fetcher.request("oauth2", "/oauth2/sessions/logout", query, {
-        auth: "none",
-        method: "GET",
-      }),
     raw,
     refresh: async (refreshToken?: string) => {
       const currentSession = await fetcher.getUserSession();

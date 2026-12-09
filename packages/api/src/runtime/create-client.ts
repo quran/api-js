@@ -347,11 +347,6 @@ const createOAuth2Facade = (
         method: "POST",
       });
     },
-    logout: (query?: ApiParams) =>
-      fetcher.request("oauth2", "/oauth2/sessions/logout", query, {
-        auth: "none",
-        method: "GET",
-      }),
     raw,
     refresh: async (refreshToken?: string) => {
       const currentSession = await fetcher.getUserSession();
