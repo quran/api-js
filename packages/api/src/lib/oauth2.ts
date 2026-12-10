@@ -135,8 +135,10 @@ function toParamReader(input: AuthorizationResponseInput): ParamReader {
 
   if (isSearchParamsLike(input)) return readSearchParams(input);
   if (isUrlLike(input)) return readSearchParams(input.searchParams);
-  if (typeof input === "object" && input !== null) {
-    return readQueryObject(input as AuthorizationResponseQuery);
+  // `unknown`: plain JavaScript callers can pass null or a non-object despite the type.
+  const value: unknown = input;
+  if (typeof value === "object" && value !== null) {
+    return readQueryObject(value as AuthorizationResponseQuery);
   }
 
   return () => undefined;
