@@ -21,7 +21,7 @@ import type {
 } from "@/types";
 import { operationCatalog } from "@/generated/contracts";
 import { toUserSession } from "@/lib/http-utils";
-import { toAuthorizeParams } from "@/lib/oauth2";
+import { parseAuthorizationResponse, toAuthorizeParams } from "@/lib/oauth2";
 import { createGeneratedGroups, createRawClient } from "@/lib/runtime-utils";
 import { replacePathParams } from "@/lib/url";
 import { createAnalyticsFacade } from "@/runtime/analytics";
@@ -347,6 +347,7 @@ const createOAuth2Facade = (
         method: "POST",
       });
     },
+    parseAuthorizationResponse,
     raw,
     refresh: async (refreshToken?: string) => {
       const currentSession = await fetcher.getUserSession();
