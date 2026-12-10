@@ -10,7 +10,7 @@ import type {
 } from "@/types";
 import { publicOperationCatalog } from "@/generated/public-contracts";
 import { toUserSession } from "@/lib/http-utils";
-import { toAuthorizeParams } from "@/lib/oauth2";
+import { parseAuthorizationResponse, toAuthorizeParams } from "@/lib/oauth2";
 import { createGeneratedGroups, createRawClient } from "@/lib/runtime-utils";
 import { replacePathParams } from "@/lib/url";
 import { createAppStateFacade } from "@/runtime/app-state";
@@ -297,6 +297,7 @@ const createOAuth2Facade = (
         "Token introspection requires @quranjs/api/server or a backend.",
       );
     },
+    parseAuthorizationResponse,
     raw,
     refresh: async (refreshToken?: string) => {
       const currentSession = await fetcher.getUserSession();

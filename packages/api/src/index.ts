@@ -1,4 +1,5 @@
 export { QuranClient } from "./sdk/client";
+export { parseAuthorizationResponse } from "./lib/oauth2";
 export { QuranHttpError } from "./sdk/http-error";
 export {
   getAppStateErrorCode,

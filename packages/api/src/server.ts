@@ -8,6 +8,7 @@ export {
   AppStateProtocolError,
   createAppStateMemoryStore,
 } from "./runtime/app-state-state";
+export { parseAuthorizationResponse } from "./lib/oauth2";
 export { QuranHttpError } from "./sdk/http-error";
 export {
   getQuranReflectPostLines,
@@ -78,7 +79,13 @@ export type {
   UserSyncSuccess,
   UserSyncFacade,
 } from "@/types";
-export type { AuthorizeUrlQuery } from "@/types";
+export type {
+  AuthorizationResponse,
+  AuthorizationResponseInput,
+  AuthorizationResponseParams,
+  AuthorizationResponseQuery,
+  AuthorizeUrlQuery,
+} from "@/types";
 
 export const createServerClient = (config: ServerClientConfig) => {
   return createRuntimeClient("server", {
