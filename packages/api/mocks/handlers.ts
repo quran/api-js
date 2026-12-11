@@ -962,6 +962,199 @@ export const handlers = [
   ),
 
   http.get(
+    "https://apis.quran.foundation/content/api/v4/related_verses/by_key/:verse_key",
+    ({ request }) => {
+      const query = new URL(request.url).searchParams;
+
+      return HttpResponse.json({
+        related_verses: [
+          {
+            id: 3854,
+            verse_id_from: 226,
+            verse_id_to: 226,
+            verse_key_from: "2:219",
+            verse_key_to: "2:219",
+            relation: "Intoxicants and Gambling",
+            chapter_name_from: "Al-Baqarah",
+            chapter_name_to: "Al-Baqarah",
+          },
+          {
+            id: 628,
+            verse_id_from: 672,
+            verse_id_to: 672,
+            verse_key_from: "5:3",
+            verse_key_to: "5:3",
+            relation: "Divining Arrows",
+            chapter_name_from: "Al-Ma'idah",
+            chapter_name_to: "Al-Ma'idah",
+          },
+        ],
+        pagination: {
+          current_page: Number(query.get("page") ?? 1),
+          next_page: null,
+          total_pages: 1,
+          total_records: 2,
+          per_page: Number(query.get("per_page") ?? 10),
+        },
+      });
+    },
+  ),
+
+  http.get(
+    "https://apis.quran.foundation/content/api/v4/related_verses/by_key/:verse_key/grouped",
+    ({ params }) => {
+      return HttpResponse.json({
+        verse_key: params.verse_key,
+        relations: [
+          {
+            id: 105,
+            slug: "intoxicants-and-gambling",
+            name: "Intoxicants and Gambling",
+            sub_relations: [
+              {
+                id: 269,
+                slug: "intoxicants-and-gambling",
+                related_verse_id: 269,
+                name: "Intoxicants and Gambling",
+                verses_count: 2,
+                verses: [
+                  {
+                    verse_id_from: 226,
+                    verse_id_to: 226,
+                    verse_key_from: "2:219",
+                    verse_key_to: "2:219",
+                    chapter_name_from: "Al-Baqarah",
+                    chapter_name_to: "Al-Baqarah",
+                  },
+                  {
+                    verse_id_from: 536,
+                    verse_id_to: 536,
+                    verse_key_from: "4:43",
+                    verse_key_to: "4:43",
+                    chapter_name_from: "An-Nisa",
+                    chapter_name_to: "An-Nisa",
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+        pagination: {
+          current_page: 1,
+          next_page: null,
+          total_pages: 1,
+          total_records: 1,
+          per_page: 10,
+        },
+      });
+    },
+  ),
+
+  http.get(
+    "https://apis.quran.foundation/content/api/v4/related_verses/relations",
+    ({ request }) => {
+      const sourceId = new URL(request.url).searchParams.get("source_id");
+      const source = {
+        id: 1,
+        name: "Al-Mu'jam al-Mufahras li-Mawadi' al-Qur'an al-Karim (Muhammad Nayif Ma'ruf)",
+        url: null,
+      };
+
+      return HttpResponse.json({
+        relations:
+          sourceId === null || sourceId === "1"
+            ? [
+                {
+                  id: 1,
+                  slug: "adam",
+                  name: "Adam",
+                  sub_relations_count: 4,
+                  verses_count: 73,
+                  source,
+                },
+              ]
+            : [],
+        sources: [{ ...source, relations_count: 295 }],
+      });
+    },
+  ),
+
+  http.get(
+    "https://apis.quran.foundation/content/api/v4/related_verses/relations/:id",
+    ({ params }) => {
+      return HttpResponse.json({
+        relation: {
+          id: 1,
+          slug: params.id,
+          name: "Adam",
+          sub_relations_count: 4,
+          verses_count: 73,
+          source: null,
+        },
+        sub_relations: [
+          {
+            id: 1,
+            slug: "creation-of-adam",
+            related_verse_id: 1,
+            name: "Creation of Adam",
+            verses_count: 2,
+            verses: [
+              {
+                verse_id_from: 974,
+                verse_id_to: 975,
+                verse_key_from: "7:20",
+                verse_key_to: "7:21",
+                chapter_name_from: "Al-A'raf",
+                chapter_name_to: "Al-A'raf",
+              },
+            ],
+          },
+        ],
+        pagination: {
+          current_page: 1,
+          next_page: 2,
+          total_pages: 4,
+          total_records: 4,
+          per_page: 1,
+        },
+      });
+    },
+  ),
+
+  http.get(
+    "https://apis.quran.foundation/content/api/v4/related_verses/relations/:id/:sub_relation_id",
+    ({ params }) => {
+      return HttpResponse.json({
+        relation: {
+          id: 1,
+          slug: params.id,
+          name: "Adam",
+          sub_relations_count: 4,
+          verses_count: 73,
+          source: null,
+        },
+        sub_relation: {
+          id: 1,
+          slug: params.sub_relation_id,
+          related_verse_id: 1,
+          name: "Creation of Adam",
+          verses_count: 1,
+          verses: [
+            {
+              verse_id_from: 41,
+              verse_id_to: 41,
+              verse_key_from: "2:34",
+              verse_key_to: "2:34",
+              chapter_name_from: "Al-Baqarah",
+              chapter_name_to: "Al-Baqarah",
+            },
+          ],
+        },
+      });
+    },
+  ),
+
+  http.get(
     "https://apis.quran.foundation/content/api/v4/qiraat/readers",
     () => {
       return HttpResponse.json({

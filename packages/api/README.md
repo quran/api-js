@@ -151,6 +151,27 @@ const counts = await client.qiraat.countMatrixWithinRange("1:1", "2:10");
 // Also available as client.content.v4.qiraat.readers.list(), etc.
 ```
 
+### Related verses
+
+The related verses endpoints return verses that share a relation (for example a topic) with a
+verse, and the relations and sub relations that group them. They use the Quran content scope
+(`content.quran.read` in granular mode) and are available only from the server entrypoint.
+
+```typescript
+const { relatedVerses } = await client.relatedVerses.findByKey("5:90");
+const grouped = await client.relatedVerses.findGroupedByKey("5:90");
+const { relations, sources } = await client.relatedVerses.findAllRelations();
+const adam = await client.relatedVerses.findRelationById("adam", {
+  perPage: 5,
+});
+const group = await client.relatedVerses.findSubRelationById(
+  "adam",
+  "creation-of-adam",
+);
+
+// Also available as client.content.v4.relatedVerses.byKey(), .relations.list(), etc.
+```
+
 ### Sign-in callback
 
 After the user signs in with Quran ID, read the callback with
@@ -349,6 +370,7 @@ areas you call need:
 | `QuranClient` area           | Scope                               |
 | ---------------------------- | ----------------------------------- |
 | `chapters`, `verses`, `juzs` | `content.quran.read`                |
+| `relatedVerses`              | `content.quran.read`                |
 | `audio`                      | `content.audio.read`                |
 | `answers`                    | `content.answers.read`              |
 | `hadithReferences`           | `content.hadith.read`               |

@@ -18,6 +18,7 @@ import { QuranAudio } from "./audio";
 import { QuranChapters } from "./chapters";
 import { QuranHadithReferences } from "./hadith-references";
 import { QuranJuzs } from "./juzs";
+import { QuranRelatedVerses } from "./related-verses";
 import { QuranResources } from "./resources";
 import { QuranSearch } from "./search";
 import { QuranVerses } from "./verses";
@@ -194,6 +195,7 @@ export class QuranClient {
   public readonly juzs: QuranJuzs;
   public readonly audio: QuranAudio;
   public readonly hadithReferences: QuranHadithReferences;
+  public readonly relatedVerses: QuranRelatedVerses;
   public readonly resources: QuranResources;
   public readonly search: QuranSearch;
 
@@ -217,6 +219,7 @@ export class QuranClient {
     this.juzs = new QuranJuzs(this.fetcher);
     this.audio = new QuranAudio(this.fetcher);
     this.hadithReferences = new QuranHadithReferences(this.fetcher);
+    this.relatedVerses = new QuranRelatedVerses(this.fetcher);
     this.resources = new QuranResources(this.fetcher);
     this.search = new QuranSearch(this.fetcher);
   }

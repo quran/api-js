@@ -35,6 +35,7 @@ import { QuranFetcher } from "@/sdk/fetcher";
 import { QuranHadithReferences } from "@/sdk/hadith-references";
 import { QuranJuzs } from "@/sdk/juzs";
 import { QuranQiraat } from "@/sdk/qiraat";
+import { QuranRelatedVerses } from "@/sdk/related-verses";
 import { QuranResources } from "@/sdk/resources";
 import { QuranSearch } from "@/sdk/search";
 import { QuranVerses } from "@/sdk/verses";
@@ -372,6 +373,7 @@ const createContentFacade = (
   audio: QuranAudio,
   hadithReferences: QuranHadithReferences,
   qiraat: QuranQiraat,
+  relatedVerses: QuranRelatedVerses,
   resources: QuranResources,
   raw: Record<string, RawOperation>,
 ) => {
@@ -454,6 +456,23 @@ const createContentFacade = (
       },
     },
     raw,
+    relatedVerses: {
+      byKey: (key: VerseKey, query?: ApiParams) =>
+        relatedVerses.findByKey(key, query),
+      groupedByKey: (key: VerseKey, query?: ApiParams) =>
+        relatedVerses.findGroupedByKey(key, query),
+      relations: {
+        get: (id: string | number, query?: ApiParams) =>
+          relatedVerses.findRelationById(id, query),
+        getSubRelation: (
+          relationId: string | number,
+          subRelationId: string | number,
+          query?: ApiParams,
+        ) =>
+          relatedVerses.findSubRelationById(relationId, subRelationId, query),
+        list: (query?: ApiParams) => relatedVerses.findAllRelations(query),
+      },
+    },
     resources: {
       findSnapshot: (
         resourceGroup: ContentSyncResourceGroup,
@@ -530,6 +549,7 @@ export const createRuntimeClient = (
   const audio = new QuranAudio(fetcher);
   const hadithReferences = new QuranHadithReferences(fetcher);
   const qiraat = new QuranQiraat(fetcher);
+  const relatedVerses = new QuranRelatedVerses(fetcher);
   const resources = new QuranResources(fetcher);
   const searchClient = new QuranSearch(fetcher);
 
@@ -562,6 +582,7 @@ export const createRuntimeClient = (
     audio,
     hadithReferences,
     qiraat,
+    relatedVerses,
     resources,
     raw.content.v4,
   );
@@ -616,6 +637,7 @@ export const createRuntimeClient = (
       v1: quranReflectV1,
     },
     raw,
+    relatedVerses,
     resources,
     search,
     verses,

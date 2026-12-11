@@ -69,7 +69,7 @@ npx @quranjs/create-app@latest
 - [API Quickstart Guide][quickstart] — step-by-step setup and authentication walkthrough
 - [Developer Console][dev-console] — create apps and manage credentials
 - [JavaScript SDK Documentation][docs] — full SDK guides and reference
-- [Package README](./packages/api/README.md) — detailed docs for Content scopes, Analytics Events, Qira'at, App State, User Sync, and Content Sync
+- [Package README](./packages/api/README.md) — detailed docs for Content scopes, Analytics Events, Qira'at, Related verses, App State, User Sync, and Content Sync
 - [llms.txt][llms-txt] — machine-readable API documentation index for AI coding tools and agents
 - [Migration Guide][migration-docs] — migrating from legacy `api.quran.com` / `api.qurancdn.com` endpoints
 

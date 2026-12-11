@@ -618,8 +618,8 @@ describe("catalog scope metadata", () => {
 
   it("covers every content operation outside Qira'at with exactly one successor", () => {
     const operations = contentOperations.filter(([, operation]) => !isQiraat(operation.path));
-    // 95 sheet-derived operations plus the 11 owner-assigned supplemental routes.
-    expect(operations).toHaveLength(106);
+    // 95 sheet-derived operations plus the 16 owner-assigned supplemental routes.
+    expect(operations).toHaveLength(111);
 
     for (const [name, operation] of operations) {
       expect(operation.scopes, `${name} has no scope metadata`).toBeDefined();

@@ -100,6 +100,8 @@ const publicCalls: Array<[string, (client: ReturnType<typeof granularClient>) =>
   ["resources.findAllLanguages", (c) => c.resources.findAllLanguages(), "content.metadata.read"],
   ["answers.findByAyah", (c) => c.answers.findByAyah("1:1"), "content.answers.read"],
   ["hadithReferences.findByAyah", (c) => c.hadithReferences.findByAyah("1:1"), "content.hadith.read"],
+  ["relatedVerses.findByKey", (c) => c.relatedVerses.findByKey("5:90"), "content.quran.read"],
+  ["relatedVerses.findSubRelationById", (c) => c.relatedVerses.findSubRelationById("adam", "creation-of-adam"), "content.quran.read"],
 ];
 
 describe("granular mode works through the public typed API", () => {
