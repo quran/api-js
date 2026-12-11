@@ -32,9 +32,33 @@ type GetRelatedVerseSubRelationOptions = BaseApiParams;
 
 const RELATED_VERSES_BASE_PATH = "/content/api/v4/related_verses";
 
-/** Slugs come from API responses, so they are encoded rather than trusted as path-safe. */
-const toPathSegment = (idOrSlug: string | number): string =>
-  encodeURIComponent(String(idOrSlug));
+/** Segments that URL parsing collapses, so they would silently request a different endpoint. */
+const DOT_SEGMENTS = new Set([".", ".."]);
+
+/**
+ * Encode a relation or sub relation slug or id as exactly one path segment.
+ *
+ * Encoding alone is not enough: encodeURIComponent leaves "", "." and "..", which URL parsing
+ * removes or resolves against the parent path, and JS callers can pass null or undefined, which
+ * would be stringified into the path. Those values are rejected instead of reaching another route.
+ * @param {unknown} idOrSlug slug or numeric id supplied by the caller
+ * @param {string} label name used in the error message
+ * @returns {string} the encoded path segment
+ */
+const toPathSegment = (idOrSlug: unknown, label: string): string => {
+  const isUsableNumber =
+    typeof idOrSlug === "number" && Number.isFinite(idOrSlug);
+  const isUsableString =
+    typeof idOrSlug === "string" &&
+    idOrSlug !== "" &&
+    !DOT_SEGMENTS.has(idOrSlug);
+
+  if (!isUsableNumber && !isUsableString) {
+    throw new Error(`Invalid ${label}`);
+  }
+
+  return encodeURIComponent(String(idOrSlug));
+};
 
 /**
  * Related verses API methods: verses that share a relation (for example a topic) with a verse,
@@ -109,7 +133,7 @@ export class QuranRelatedVerses {
     options?: GetRelatedVerseRelationOptions,
   ): Promise<RelatedVerseRelationResponse> {
     return this.fetcher.fetch<RelatedVerseRelationResponse>(
-      `${RELATED_VERSES_BASE_PATH}/relations/${toPathSegment(id)}`,
+      `${RELATED_VERSES_BASE_PATH}/relations/${toPathSegment(id, "relation id")}`,
       options,
     );
   }
@@ -127,8 +151,11 @@ export class QuranRelatedVerses {
     subRelationId: string | number,
     options?: GetRelatedVerseSubRelationOptions,
   ): Promise<RelatedVerseSubRelationResponse> {
+    const relationSegment = toPathSegment(relationId, "relation id");
+    const subRelationSegment = toPathSegment(subRelationId, "sub relation id");
+
     return this.fetcher.fetch<RelatedVerseSubRelationResponse>(
-      `${RELATED_VERSES_BASE_PATH}/relations/${toPathSegment(relationId)}/${toPathSegment(subRelationId)}`,
+      `${RELATED_VERSES_BASE_PATH}/relations/${relationSegment}/${subRelationSegment}`,
       options,
     );
   }

@@ -111,6 +111,72 @@ describe("Related Verses API", () => {
     });
   });
 
+  describe("relation and sub relation id validation", () => {
+    // Values that URL parsing would collapse into another endpoint, or that a JS caller could
+    // pass despite the types.
+    const invalidIds: Array<[string, unknown]> = [
+      ["an empty string", ""],
+      ["a dot segment", "."],
+      ["a double dot segment", ".."],
+      ["null", null],
+      ["undefined", undefined],
+      ["a boolean", true],
+      ["an object", { id: 1 }],
+      ["NaN", Number.NaN],
+    ];
+
+    it.each(invalidIds)(
+      "findRelationById() should reject %s",
+      async (_name, id) => {
+        await expect(
+          testClient.relatedVerses.findRelationById(id as string),
+        ).rejects.toThrowError("Invalid relation id");
+      },
+    );
+
+    it.each(invalidIds)(
+      "findSubRelationById() should reject %s as the relation id",
+      async (_name, id) => {
+        await expect(
+          testClient.relatedVerses.findSubRelationById(
+            id as string,
+            "creation-of-adam",
+          ),
+        ).rejects.toThrowError("Invalid relation id");
+      },
+    );
+
+    it.each(invalidIds)(
+      "findSubRelationById() should reject %s as the sub relation id",
+      async (_name, id) => {
+        await expect(
+          testClient.relatedVerses.findSubRelationById("adam", id as string),
+        ).rejects.toThrowError("Invalid sub relation id");
+      },
+    );
+
+    it("should reject invalid ids through the content.v4 aliases", async () => {
+      await expect(
+        testClient.content.v4.relatedVerses.relations.get(".."),
+      ).rejects.toThrowError("Invalid relation id");
+      await expect(
+        testClient.content.v4.relatedVerses.relations.getSubRelation(
+          "adam",
+          ".",
+        ),
+      ).rejects.toThrowError("Invalid sub relation id");
+    });
+
+    it("should accept a numeric id and a slug containing dots", async () => {
+      await expect(
+        testClient.relatedVerses.findRelationById(1),
+      ).resolves.toBeDefined();
+      await expect(
+        testClient.relatedVerses.findSubRelationById("adam", "a..b"),
+      ).resolves.toBeDefined();
+    });
+  });
+
   it("should encode relation and sub relation slugs as single path segments", async () => {
     const requestedUrls: string[] = [];
     const fetchImpl = vi.fn((url: string | URL | Request) => {
