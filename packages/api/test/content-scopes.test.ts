@@ -1067,6 +1067,65 @@ describe("omitted contentScopeMode auto-narrowing", () => {
     }
   });
 
+  it("retries a rejected post.read once with granular scopes without narrowing the client", async () => {
+    const infoSpy = vi
+      .spyOn(console, "info")
+      .mockImplementation(() => undefined);
+    try {
+      const tokenScopes: string[] = [];
+      // A legacy client that holds `content` and the granular reflections scope, but not post.read.
+      const fetchImpl = vi.fn(
+        (url: string | URL | Request, init?: RequestInit) => {
+          if (asHref(url) === TOKEN_URL) {
+            const requested = parseFormBody(init?.body).get("scope") ?? "";
+            tokenScopes.push(requested);
+            if (requested === "post.read") {
+              return Promise.resolve(
+                Response.json({ error: "invalid_scope" }, { status: 400 }),
+              );
+            }
+            return Promise.resolve(
+              Response.json({
+                access_token: `token-for-${requested}`,
+                expires_in: 3600,
+                scope: requested,
+                token_type: "Bearer",
+              }),
+            );
+          }
+          return Promise.resolve(Response.json({}));
+        },
+      );
+      const fetcher = new QuranFetcher(
+        "server",
+        serverConfig({}, fetchImpl as never),
+      );
+      const feed = Object.entries(operationCatalog.content.v4.operations).find(
+        ([, operation]) => operation.path === "/quran-reflect/v1/posts/feed",
+      );
+      expect(feed).toBeDefined();
+
+      await Promise.all([
+        fetcher.requestOperation(contentOperation(feed![0])),
+        fetcher.requestOperation(contentOperation("listChapters")),
+      ]);
+      await fetcher.requestOperation(contentOperation("recitations"));
+
+      const granularFeedScope = tokenScopes.find((scope) =>
+        scope.startsWith("content."),
+      );
+      expect(granularFeedScope).toBeDefined();
+      expect(tokenScopes.filter((scope) => scope === "content")).toHaveLength(
+        1,
+      );
+      expect(tokenScopes).toContain("post.read");
+      expect(tokenScopes).toHaveLength(3);
+      expect(infoSpy).not.toHaveBeenCalled();
+    } finally {
+      infoSpy.mockRestore();
+    }
+  });
+
   it("does not retry explicit scopes with omitted contentScopeMode", async () => {
     const { fetchImpl, tokenScopes } = makeGranularOnlyFetch({
       rejectAll: true,

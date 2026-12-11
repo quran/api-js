@@ -140,7 +140,6 @@ export class QuranFetcher {
   private appTokenCacheGeneration = 0;
   // Latched to "granular" once an omitted-mode client sees legacy rejected with invalid_scope.
   private resolvedContentScopeMode?: ContentScopeMode;
-  private loggedAutoNarrow = false;
   private userSession: UserSession | null | undefined;
   private userSessionRefreshPromise: Promise<UserSession> | null = null;
 
@@ -686,9 +685,10 @@ export class QuranFetcher {
     headers.set("x-auth-token", accessToken);
   }
 
-  private contentScopeMode(): ContentScopeMode {
+  private contentScopeMode(trialMode?: ContentScopeMode): ContentScopeMode {
     return (
       this.config.contentScopeMode ??
+      trialMode ??
       this.resolvedContentScopeMode ??
       DEFAULT_CONTENT_SCOPE_MODE
     );
@@ -708,6 +708,7 @@ export class QuranFetcher {
     operation?: OperationDefinition,
     method = "GET",
     explicitScopes?: string[],
+    trialMode?: ContentScopeMode,
   ): Promise<string> {
     const scopes = this.resolveAppScopes(
       service,
@@ -715,6 +716,7 @@ export class QuranFetcher {
       operation,
       method,
       explicitScopes,
+      trialMode,
     );
     if (scopes.length === 0) {
       throw new Error(
@@ -788,34 +790,28 @@ export class QuranFetcher {
         throw error;
       }
 
-      const wasUmbrellaContent =
-        error.requestedScope === APP_SERVICE_SCOPES.content;
-      const shouldLogAutoNarrow =
-        this.resolvedContentScopeMode === undefined && !this.loggedAutoNarrow;
-      this.resolvedContentScopeMode = "granular";
-      if (shouldLogAutoNarrow) {
-        this.loggedAutoNarrow = true;
+      // A rejected umbrella `content` scope proves legacy mode is unusable for this client, so the
+      // whole instance narrows. A rejected post.read or comment.read says nothing about
+      // `content`, so only that call is retried with granular scopes and the shared mode is
+      // left alone: concurrent and later calls keep asking for `content`.
+      if (
+        error.requestedScope === APP_SERVICE_SCOPES.content &&
+        this.resolvedContentScopeMode === undefined
+      ) {
+        this.resolvedContentScopeMode = "granular";
         console.info(
           `[quranjs/api] Token request for client ${this.config.clientId} rejected legacy scope "${error.requestedScope}" with invalid_scope; auto-narrowing contentScopeMode to "granular" for this client instance.`,
         );
       }
 
-      try {
-        return await this.resolveAndFetchAppAccessToken(
-          service,
-          resourceUrl,
-          operation,
-          method,
-          explicitScopes,
-        );
-      } catch (retryError) {
-        if (!wasUmbrellaContent) {
-          // A legacy content-only client calling a reflection route fails post.read without
-          // proving it holds granular scopes, so avoid mislatching unrelated content calls.
-          this.resolvedContentScopeMode = undefined;
-        }
-        throw retryError;
-      }
+      return await this.resolveAndFetchAppAccessToken(
+        service,
+        resourceUrl,
+        operation,
+        method,
+        explicitScopes,
+        "granular",
+      );
     }
   }
 
@@ -841,21 +837,32 @@ export class QuranFetcher {
     method: string,
     explicitScopes?: string[],
   ): void {
-    try {
-      const scopes = this.resolveAppScopes(
-        service,
-        resourceUrl,
-        operation,
-        method,
-        explicitScopes,
-      );
-      if (scopes.length > 0) {
-        this.appTokens.delete(
-          this.appTokenCacheKey(this.canonicalizeScopes(scopes)),
+    // With an omitted contentScopeMode, a call may have used a granular token from a one-call
+    // retry (a rejected post.read or comment.read) or one minted before a concurrent call
+    // narrowed the shared mode. Both candidate keys are dropped; an extra eviction only costs a
+    // fresh token.
+    const trialModes: (ContentScopeMode | undefined)[] =
+      this.config.contentScopeMode === undefined
+        ? ["legacy", "granular"]
+        : [undefined];
+    for (const trialMode of trialModes) {
+      try {
+        const scopes = this.resolveAppScopes(
+          service,
+          resourceUrl,
+          operation,
+          method,
+          explicitScopes,
+          trialMode,
         );
+        if (scopes.length > 0) {
+          this.appTokens.delete(
+            this.appTokenCacheKey(this.canonicalizeScopes(scopes)),
+          );
+        }
+      } catch {
+        // No scope could be resolved in this mode, so no token was cached under it.
       }
-    } catch {
-      // No scope could be resolved, so no token was cached for this call.
     }
   }
 
@@ -909,18 +916,21 @@ export class QuranFetcher {
               (requested) =>
                 requested === "content" || requested.startsWith("content."),
             );
-        const explicitMode = this.config.contentScopeMode;
+        // The advice follows the scopes this request asked for, not the shared mode, which a
+        // concurrent call may have changed. An omitted mode has already tried legacy before it
+        // asks for granular scopes, so switching modes would not help it.
+        const requestedGranular = scope
+          .split(/\s+/u)
+          .some((requested) => requested.startsWith("content."));
         throw new InvalidScopeError(
           `Token request rejected with invalid_scope for "${scope}". Client ` +
             `${this.config.clientId} is not approved for those scopes.` +
             (isContentScope
-              ? explicitMode === "granular"
-                ? ` These credentials may predate the granular content scopes; try contentScopeMode: "legacy".`
-                : explicitMode === "legacy"
-                  ? ` If these credentials were issued with granular content scopes, set contentScopeMode: "granular".`
-                  : this.resolvedContentScopeMode === "granular"
-                    ? ""
-                    : ` If these credentials were issued with granular content scopes, set contentScopeMode: "granular".`
+              ? !requestedGranular
+                ? ` If these credentials were issued with granular content scopes, set contentScopeMode: "granular".`
+                : this.config.contentScopeMode === "granular"
+                  ? ` These credentials may predate the granular content scopes; try contentScopeMode: "legacy".`
+                  : ""
               : ""),
           scope,
         );
@@ -1036,6 +1046,7 @@ export class QuranFetcher {
     operation?: OperationDefinition,
     method = "GET",
     explicitScopes?: string[],
+    trialMode?: ContentScopeMode,
   ): string[] {
     // An explicit per-request scope list wins in both modes. It is the escape hatch for an
     // operation the pinned catalog carries no scope for; the SDK never widens it.
@@ -1055,7 +1066,7 @@ export class QuranFetcher {
       return [QIRAAT_APP_SCOPE];
     }
 
-    if (this.contentScopeMode() === "granular") {
+    if (this.contentScopeMode(trialMode) === "granular") {
       // A generated raw operation carries its descriptor. The typed convenience facades
       // (client.content.v4.chapters.list() and friends) call fetch() with a plain URL and carry
       // none, so fall back to a deterministic path lookup against the same pinned catalog.

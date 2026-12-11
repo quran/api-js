@@ -75,7 +75,7 @@ console.log(
 Quran Foundation is splitting the `content` scope into nine narrower read scopes
 (`content.quran.read`, `content.audio.read`, and so on).
 
-**Default auto-narrowing (omitted `contentScopeMode`).** When `contentScopeMode` is omitted on `createServerClient`, the client tries `"legacy"` (`content`) first so existing `content` credentials work with zero changes. If the token endpoint rejects with `invalid_scope`, the client automatically narrows once to `"granular"`, logs the transition, and latches `"granular"` for the lifetime of that client instance (never widening back to `"legacy"`).
+**Default auto-narrowing (omitted `contentScopeMode`).** When `contentScopeMode` is omitted on `createServerClient`, the client tries `"legacy"` (`content`) first so existing `content` credentials work with zero changes. If the token endpoint rejects with `invalid_scope`, the client automatically narrows once to `"granular"`, logs the transition, and latches `"granular"` for the lifetime of that client instance (never widening back to `"legacy"`). A QuranReflect posts or comments call whose legacy `post.read` or `comment.read` scope is rejected is retried once with its granular scope without changing the mode of the client.
 
 **Explicit `contentScopeMode`.** Pass `"granular"` explicitly for newly created backend clients to skip the initial `"legacy"` attempt, or pass `"legacy"` explicitly if you want the client to fail strictly on `invalid_scope` without auto-narrowing. Neither explicit mode retries on `invalid_scope`.
 
@@ -103,7 +103,7 @@ client reads Content with an app token by default, so no change is needed for th
 In `granular` mode the SDK requests the single scope each operation needs, taken from the pinned
 operation catalog, so a call for chapters asks only for `content.quran.read`. Notes:
 
-- Use `granular` (or omit `contentScopeMode`) only with credentials granted the granular scopes; explicit `"granular"` fails with `invalid_scope` and never falls back to `"legacy"`, while explicit `"legacy"` fails with `invalid_scope` and never retries `"granular"`.
+- Use explicit `granular` only with credentials granted the granular scopes; it fails with `invalid_scope` and never falls back to `"legacy"`, while explicit `"legacy"` fails with `invalid_scope` and never retries `"granular"`. Omitting `contentScopeMode` works with either kind of credentials.
 - Operations without a typed convenience method remain available through the raw catalog client;
   for example, `client.content.v4.raw.listChapters()` requests `content.quran.read` from the same
   pinned catalog.
