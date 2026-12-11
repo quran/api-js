@@ -140,6 +140,16 @@ const publicCalls: Array<
     (c) => c.hadithReferences.findByAyah("1:1"),
     "content.hadith.read",
   ],
+  [
+    "relatedVerses.findByKey",
+    (c) => c.relatedVerses.findByKey("5:90"),
+    "content.quran.read",
+  ],
+  [
+    "relatedVerses.findSubRelationById",
+    (c) => c.relatedVerses.findSubRelationById("adam", "creation-of-adam"),
+    "content.quran.read",
+  ],
 ];
 
 describe("granular mode works through the public typed API", () => {
