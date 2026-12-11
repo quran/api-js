@@ -195,28 +195,40 @@ export interface TokenStorage {
 /**
  * Which content scopes the SDK asks for when it fetches an app access token.
  *
- * `legacy` is the default and the pre-split behavior: one `content` scope for every content call.
- * It keeps working for credentials that were granted `content`.
+ * When omitted (`undefined`), the server client tries `legacy` (`content`) first and
+ * automatically narrows once to `granular` if the token endpoint rejects `invalid_scope`,
+ * sticking to `granular` for the lifetime of that client instance.
  *
- * `granular` asks for the specific scope the operation needs, from the pinned operation catalog.
- * Required for credentials issued under the granular policy, which are never granted `content`.
- *
- * The default will only change in a deliberately versioned release.
+ * Setting `legacy` explicitly pins the pre-split `content` scope without falling back to `granular`.
+ * Setting `granular` explicitly skips the initial `legacy` attempt and asks directly for each
+ * operation's catalog scope (such as `content.quran.read`) without ever widening to `content`.
  */
 export type ContentScopeMode = "legacy" | "granular";
 
 interface BaseRuntimeClientConfig {
   clientId: string;
   fetch?: CustomFetcher;
+  /**
+   * Default parameters merged into typed convenience helper calls.
+   *
+   * `createServerClient()` and `QuranClient` initialize `defaults.language` to `Language.ARABIC`
+   * (`"ar"`), so localized fields return Arabic unless overridden here (for example with
+   * `Language.ENGLISH` / `"en"`) or per request. Raw catalog operations
+   * (`client.content.v4.raw.*`) do not apply `defaults`, so the Content API uses its own `"en"`
+   * default when `language` is omitted.
+   */
   defaults?: Partial<BaseApiParams>;
   services?: ServiceEnvironmentConfig;
   userSession?: UserSession;
   storage?: TokenStorage;
   /**
-   * Content scope mode. Defaults to `legacy`.
+   * Content scope mode. When omitted, tries `"legacy"` first and automatically narrows once to
+   * `"granular"` if the token endpoint rejects with `invalid_scope`, latching `"granular"` for the
+   * lifetime of the client instance.
    *
-   * Set to `granular` when your credentials were issued with the granular content scopes
-   * (`content.quran.read` and friends) rather than the `content` umbrella.
+   * Pass `"granular"` explicitly for newly created apps (which are issued granular Content scopes
+   * such as `content.quran.read`) to skip the initial `"legacy"` attempt, or pass `"legacy"`
+   * explicitly to disallow auto-narrowing. Neither explicit mode retries on `invalid_scope`.
    */
   contentScopeMode?: ContentScopeMode;
   /** Token audience, when your credentials are issued for a specific audience. */
