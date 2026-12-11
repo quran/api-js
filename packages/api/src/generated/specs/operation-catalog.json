@@ -1988,11 +1988,6 @@
           "auth": "user",
           "method": "get",
           "path": "/userinfo"
-        },
-        "revokeOidcSession": {
-          "auth": "none",
-          "method": "get",
-          "path": "/oauth2/sessions/logout"
         }
       },
       "service": "oauth2",

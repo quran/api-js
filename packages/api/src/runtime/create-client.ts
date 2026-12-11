@@ -2,6 +2,7 @@ import type { AuthService } from "@/generated/public-contracts";
 import type { QuranReflectPostsFacade } from "@/runtime/quran-reflect-posts";
 import type {
   ApiParams,
+  AuthorizeUrlQuery,
   ChapterId,
   ContentResourceSnapshotIfModifiedOptions,
   ContentSyncOptions,
@@ -20,6 +21,7 @@ import type {
 } from "@/types";
 import { operationCatalog } from "@/generated/contracts";
 import { toUserSession } from "@/lib/http-utils";
+import { parseAuthorizationResponse, toAuthorizeParams } from "@/lib/oauth2";
 import { createGeneratedGroups, createRawClient } from "@/lib/runtime-utils";
 import { replacePathParams } from "@/lib/url";
 import { createAnalyticsFacade } from "@/runtime/analytics";
@@ -293,8 +295,12 @@ const createOAuth2Facade = (
   };
 
   return {
-    authorizeUrl: (query: Record<string, string | number | undefined>) =>
-      fetcher.buildServiceUrl("oauth2", "/oauth2/auth", query as ApiParams),
+    authorizeUrl: (query: AuthorizeUrlQuery) =>
+      fetcher.buildServiceUrl(
+        "oauth2",
+        "/oauth2/auth",
+        toAuthorizeParams(query),
+      ),
     exchangeCode: (params: {
       code: string;
       codeVerifier?: string;
@@ -341,11 +347,7 @@ const createOAuth2Facade = (
         method: "POST",
       });
     },
-    logout: (query?: ApiParams) =>
-      fetcher.request("oauth2", "/oauth2/sessions/logout", query, {
-        auth: "none",
-        method: "GET",
-      }),
+    parseAuthorizationResponse,
     raw,
     refresh: async (refreshToken?: string) => {
       const currentSession = await fetcher.getUserSession();

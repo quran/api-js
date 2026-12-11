@@ -76,6 +76,103 @@ export interface QuranClientConfig {
   scope?: string;
 }
 
+/**
+ * Query for `client.oauth2.authorizeUrl()` / `client.oauth2.v1.authorizeUrl()`.
+ *
+ * Authorization parameters such as `client_id`, `redirect_uri`, `response_type`, `scope` or
+ * `state` are passed through to the Quran ID `/oauth2/auth` URL as they are (camelCase keys are
+ * sent in snake_case).
+ *
+ * Quran ID does not support `prompt`, `login_hint`, `max_age`, `id_token_hint`,
+ * `select_account` or `qid_select_account` for partner apps (it shows its account chooser by
+ * default), so these keys are typed `never` and `authorizeUrl()` throws if one is set.
+ */
+export interface AuthorizeUrlQuery {
+  [key: string]: string | number | boolean | undefined;
+  idTokenHint?: never;
+  id_token_hint?: never;
+  loginHint?: never;
+  login_hint?: never;
+  maxAge?: never;
+  max_age?: never;
+  prompt?: never;
+  qidSelectAccount?: never;
+  qid_select_account?: never;
+  selectAccount?: never;
+  select_account?: never;
+}
+
+/**
+ * The query of an OAuth 2.0 callback as a plain object, such as Express `req.query` or the
+ * Next.js page `searchParams` (a promise in Next.js 15: await it first). When a key has several
+ * values, the first one is used; values that are not strings are ignored.
+ */
+export type AuthorizationResponseQuery = Record<string, unknown>;
+
+/**
+ * Any object that reads query parameters through `get`, such as `URLSearchParams` from any realm
+ * or the Next.js `ReadonlyURLSearchParams`.
+ */
+export interface AuthorizationResponseParams {
+  get(name: string): string | null | undefined;
+}
+
+/**
+ * What `parseAuthorizationResponse()` reads: the full callback URL or a relative one
+ * (`"/callback?code=..."`), its query string with or without the leading `?`, a `URL` (or any
+ * object with URL-like `searchParams`), `URLSearchParams` (or any object with a `get` method), or
+ * the query as a plain object.
+ */
+export type AuthorizationResponseInput =
+  | string
+  | URL
+  | URLSearchParams
+  | { readonly searchParams: AuthorizationResponseParams }
+  | AuthorizationResponseParams
+  | AuthorizationResponseQuery;
+
+/**
+ * The outcome of a Quran ID sign-in, read from the callback by `parseAuthorizationResponse()`.
+ *
+ * - `success`: the user approved; exchange `code` for tokens with `oauth2.exchangeCode()`.
+ * - `cancelled`: Quran ID did not grant access (`error=access_denied`), almost always because the
+ *   user pressed Cancel (rarely, because the signed-in account no longer exists). This is a normal
+ *   outcome, not a failure: return the user to where they were, still signed out, without an
+ *   error message. You may log `errorDescription`.
+ * - `error`: any other OAuth error, or a callback with neither a code nor an error.
+ *
+ * `state` is returned unverified (`null` when absent or empty). Reject the response when you
+ * stored no state before redirecting, or when `state` differs from the stored value.
+ */
+export type AuthorizationResponse =
+  | {
+      type: "success";
+      /** The authorization code to pass to `oauth2.exchangeCode()`. */
+      code: string;
+      /** The `state` parameter of the callback, not yet verified. */
+      state: string | null;
+    }
+  | {
+      type: "cancelled";
+      /** Always `access_denied`: Quran ID did not grant access, almost always a Cancel. */
+      error: "access_denied";
+      /** Human-readable text from the authorization server, for logs only. */
+      errorDescription?: string;
+      /** The `state` parameter of the callback, not yet verified. */
+      state: string | null;
+    }
+  | {
+      type: "error";
+      /** The OAuth error code, for example `invalid_scope` or `server_error`. */
+      error: string;
+      /** Human-readable text from the authorization server, for logs only. */
+      errorDescription?: string;
+      /** A page with more information about the error, when the server sends one. */
+      errorUri?: string;
+      /** The `state` parameter of the callback, not yet verified. */
+      state: string | null;
+    };
+
 export interface UserSession {
   accessToken: string;
   refreshToken?: string;

@@ -1,5 +1,26 @@
 # @quranjs/api
 
+## 4.1.0
+
+### Minor Changes
+
+- 34ca4a7: Add `parseAuthorizationResponse()` to read the Quran ID sign-in callback. It is exported from `@quranjs/api`, `@quranjs/api/public` and `@quranjs/api/server`, and is also available as `client.oauth2.parseAuthorizationResponse()` and `client.oauth2.v1.parseAuthorizationResponse()`. It accepts the callback URL (absolute or relative), its query string, a `URL`, `URLSearchParams` (or any object with a `get` method, such as Next.js `ReadonlyURLSearchParams`) or a plain query object such as Express `req.query`, and returns an `AuthorizationResponse`: `success` with the `code`, `cancelled` when Quran ID did not grant access (`error=access_denied`, almost always because the user pressed Cancel), or `error` with the OAuth `error`, `errorDescription` and `errorUri`. An `error` wins over a `code`, and a callback with neither is reported as `invalid_request`. `state` is returned unverified (`null` when absent or empty): reject the response when you stored no state or it differs. Only the default query response mode is read. Treat `cancelled` as a normal outcome: return the user to where they were, still signed out, without an error message (you may log `errorDescription`).
+
+## 4.0.0
+
+### Major Changes
+
+- b4a5692: Remove the Quran ID OpenID Connect options that Quran ID no longer supports for partner apps.
+  - `client.oauth2.authorizeUrl()` and `client.oauth2.v1.authorizeUrl()` (public and server clients) no longer have the `selectAccount` option. Quran ID now shows its account chooser by default whenever the browser is already signed in. Other authorization parameters are passed through to `/oauth2/auth` as before (camelCase keys in snake_case), and the SDK no longer adds `qid_select_account=1`.
+  - Quran ID does not support `prompt` (`none`, `login`, `consent`, `select_account`), `login_hint`, `max_age`, `id_token_hint`, `select_account` or `qid_select_account` for partner apps. `AuthorizeUrlQuery` types these keys (and their camelCase forms, including `selectAccount`) as `never`, and `authorizeUrl()` now throws `<param> is not supported by Quran ID` if one of them is set, instead of sending a parameter that would silently do nothing.
+  - `client.oauth2.logout()` and `client.oauth2.v1.logout()` are removed, and so is the raw `revokeOidcSession` operation (`client.raw.oauth2.v1` and `client.oauth2.v1.raw`). Quran ID no longer offers OpenID Connect RP-initiated logout (`/oauth2/sessions/logout`). To sign a user out, clear your app's own session. The operation catalogs are re-pinned to the qf-api-docs revision that drops the endpoint; the content scope contract is unchanged (`898e0a33…`).
+
+## 3.21.0
+
+### Minor Changes
+
+- b33bc85: Add a `selectAccount` option to `client.oauth2.authorizeUrl()` and `client.oauth2.v1.authorizeUrl()` (public and server clients) for a "switch account" button. `selectAccount: true` adds `qid_select_account=1`, so Quran ID shows its account chooser ("Continue" keeps the current account, "Use another account" signs in a different one) when the browser is already signed in; `false` or omitting it changes nothing. It is a Quran ID parameter because the authorization server does not support `prompt=select_account`, so `prompt: "select_account"` now throws an error that points to `selectAccount: true`, and so do a `select_account` key (not a Quran ID parameter), `qid_select_account` together with `selectAccount`, and a raw `qid_select_account` other than `"1"`. The query type is exported as `AuthorizeUrlQuery`; other authorization parameters pass through as before.
+
 ## 3.20.0
 
 ### Minor Changes

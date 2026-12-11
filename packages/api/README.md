@@ -170,6 +170,49 @@ const counts = await client.qiraat.countMatrixWithinRange("1:1", "2:10");
 // Also available as client.content.v4.qiraat.readers.list(), etc.
 ```
 
+### Sign-in callback
+
+After the user signs in with Quran ID, read the callback with
+`parseAuthorizationResponse()` (also `client.oauth2.parseAuthorizationResponse`). It accepts the
+callback URL, its query string, a `URL`, `URLSearchParams` or a query object, and returns a
+`success`, `cancelled` or `error` result. `cancelled` means Quran ID did not grant access, almost
+always because the user pressed Cancel: a normal outcome, not an error.
+
+```typescript
+import { parseAuthorizationResponse } from "@quranjs/api/public";
+
+const response = parseAuthorizationResponse(window.location.href);
+
+// Read and clear what you stored before redirecting to authorizeUrl().
+const storedState = sessionStorage.getItem("oauth_state");
+const codeVerifier = sessionStorage.getItem("oauth_code_verifier") ?? undefined;
+sessionStorage.removeItem("oauth_state");
+sessionStorage.removeItem("oauth_code_verifier");
+
+if (!storedState || response.state !== storedState) {
+  throw new Error("State mismatch");
+}
+
+switch (response.type) {
+  case "success":
+    await client.oauth2.exchangeCode({
+      code: response.code,
+      codeVerifier,
+      redirectUri,
+    });
+    break;
+  case "cancelled":
+    // Send the user back to where they were, still signed out. Show no error.
+    console.info(response.errorDescription);
+    navigateTo(returnPath);
+    break;
+  case "error":
+    showError("We couldn't sign you in.");
+    console.error(response.error, response.errorDescription);
+    break;
+}
+```
+
 ### App State
 
 App State stores app-owned JSON documents for signed-in users. It is available
