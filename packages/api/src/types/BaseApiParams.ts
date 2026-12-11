@@ -1,9 +1,4 @@
-import type {
-  Language,
-  TranslationField,
-  VerseField,
-  WordField,
-} from ".";
+import type { Language, TranslationField, VerseField, WordField } from ".";
 
 export type ApiParams = Record<
   string,
@@ -14,7 +9,14 @@ export type ApiParams = Record<
  * Base parameters that are common across most API endpoints
  */
 export interface BaseApiParams extends ApiParams {
-  /** Language for the response */
+  /**
+   * Language for the response.
+   *
+   * Typed convenience helpers via `createServerClient()` and `QuranClient` default this to
+   * `Language.ARABIC` (`"ar"`); pass `Language.ENGLISH` (`"en"`) per call or in client `defaults`
+   * for English metadata. Direct REST API calls and `client.content.v4.raw.*` operations default
+   * to `"en"` on the API when omitted.
+   */
   language?: Language;
 }
 

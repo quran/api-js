@@ -522,15 +522,27 @@ const createContentFacade = (
     verses: {
       byChapter: (id: ChapterId, query?: ApiParams) =>
         verses.findByChapter(id, query),
+      byChapterResponse: (id: ChapterId, query?: ApiParams) =>
+        verses.findByChapterResponse(id, query),
       byHizb: (id: HizbNumber, query?: ApiParams) =>
         verses.findByHizb(id, query),
+      byHizbResponse: (id: HizbNumber, query?: ApiParams) =>
+        verses.findByHizbResponse(id, query),
       byJuz: (id: JuzNumber, query?: ApiParams) => verses.findByJuz(id, query),
+      byJuzResponse: (id: JuzNumber, query?: ApiParams) =>
+        verses.findByJuzResponse(id, query),
       byKey: (key: VerseKey, query?: ApiParams) => verses.findByKey(key, query),
       byPage: (page: PageNumber, query?: ApiParams) =>
         verses.findByPage(page, query),
+      byPageResponse: (page: PageNumber, query?: ApiParams) =>
+        verses.findByPageResponse(page, query),
       byRange: (from: VerseKey, to: VerseKey, query?: ApiParams) =>
         verses.findByRange(from, to, query),
+      byRangeResponse: (from: VerseKey, to: VerseKey, query?: ApiParams) =>
+        verses.findByRangeResponse(from, to, query),
       byRub: (id: RubNumber, query?: ApiParams) => verses.findByRub(id, query),
+      byRubResponse: (id: RubNumber, query?: ApiParams) =>
+        verses.findByRubResponse(id, query),
       random: (query?: ApiParams) => verses.findRandom(query),
     },
   };

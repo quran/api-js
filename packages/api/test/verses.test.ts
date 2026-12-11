@@ -241,4 +241,173 @@ describe("Verses API", () => {
       expect(requestUrl!.searchParams.get("audio")).toBe("7");
     });
   });
+
+  describe("paginated response helpers", () => {
+    it("returns verses and pagination metadata from findByChapterResponse and content.v4.verses.byChapterResponse", async () => {
+      const seenRequests: URL[] = [];
+      server.use(
+        http.get(`${VERSES_URL}/by_chapter/:chapter_number`, ({ request }) => {
+          seenRequests.push(new URL(request.url));
+          return HttpResponse.json({
+            verses: [
+              {
+                id: 1,
+                verse_number: 1,
+                verse_key: "1:1",
+                text_uthmani: "بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ",
+              },
+            ],
+            pagination: {
+              per_page: 1,
+              current_page: 1,
+              next_page: 2,
+              total_pages: 7,
+              total_records: 7,
+            },
+          });
+        }),
+      );
+
+      const resourceResponse = await testClient.verses.findByChapterResponse(
+        VALID_CHAPTER_ID,
+        { page: 1, perPage: 1 },
+      );
+      const facadeResponse =
+        await testClient.content.v4.verses.byChapterResponse(VALID_CHAPTER_ID, {
+          page: 1,
+          perPage: 1,
+        });
+
+      expect(seenRequests).toHaveLength(2);
+      for (const reqUrl of seenRequests) {
+        expect(reqUrl.pathname).toBe("/content/api/v4/verses/by_chapter/1");
+        expect(reqUrl.searchParams.get("page")).toBe("1");
+        expect(reqUrl.searchParams.get("per_page")).toBe("1");
+        expect(reqUrl.searchParams.get("words")).toBe("false");
+        expect(reqUrl.searchParams.get("language")).toBe("en");
+      }
+
+      for (const response of [resourceResponse, facadeResponse]) {
+        expect(response.verses).toBeInstanceOf(Array);
+        expect(response.verses.length).toBe(1);
+        expect(response.pagination).toEqual({
+          perPage: 1,
+          currentPage: 1,
+          nextPage: 2,
+          totalPages: 7,
+          totalRecords: 7,
+        });
+      }
+    });
+
+    it("supports nullable nextPage and all paginated verse listing endpoints", async () => {
+      const requestedUrls: URL[] = [];
+      server.use(
+        http.get(`${VERSES_URL}/by_chapter/:chapter_number`, ({ request }) => {
+          requestedUrls.push(new URL(request.url));
+          return HttpResponse.json({
+            verses: [{ id: 7, verse_number: 7, verse_key: "1:7" }],
+            pagination: {
+              per_page: 1,
+              current_page: 7,
+              next_page: null,
+              total_pages: 7,
+              total_records: 7,
+            },
+          });
+        }),
+      );
+
+      const lastPage = await testClient.content.v4.verses.byChapterResponse(
+        "1",
+        {
+          page: 7,
+          perPage: 1,
+        },
+      );
+      expect(requestedUrls).toHaveLength(1);
+      expect(requestedUrls[0]?.pathname).toBe(
+        "/content/api/v4/verses/by_chapter/1",
+      );
+      expect(requestedUrls[0]?.searchParams.get("page")).toBe("7");
+      expect(requestedUrls[0]?.searchParams.get("per_page")).toBe("1");
+      expect(lastPage.pagination).toEqual({
+        perPage: 1,
+        currentPage: 7,
+        nextPage: null,
+        totalPages: 7,
+        totalRecords: 7,
+      });
+      expect(lastPage.pagination.nextPage).toBeNull();
+      expect(lastPage.verses[0]?.verseKey).toBe("1:7");
+
+      const endpointRequests: URL[] = [];
+      server.use(
+        http.get(`${VERSES_URL}/*`, ({ request }) => {
+          endpointRequests.push(new URL(request.url));
+          return HttpResponse.json({
+            verses: [{ id: 1, verse_number: 1, verse_key: "1:1" }],
+            pagination: {
+              per_page: 2,
+              current_page: 2,
+              next_page: null,
+              total_pages: 2,
+              total_records: 3,
+            },
+          });
+        }),
+      );
+
+      const [byRange, byPage, byJuz, byHizb, byRub] = await Promise.all([
+        testClient.content.v4.verses.byRangeResponse("1:1", "1:7", {
+          page: 2,
+          perPage: 2,
+        }),
+        testClient.content.v4.verses.byPageResponse(VALID_PAGE_NUMBER, {
+          page: 2,
+          perPage: 2,
+        }),
+        testClient.content.v4.verses.byJuzResponse(VALID_JUZ_NUMBER, {
+          page: 2,
+          perPage: 2,
+        }),
+        testClient.content.v4.verses.byHizbResponse(VALID_HIZB_NUMBER, {
+          page: 2,
+          perPage: 2,
+        }),
+        testClient.content.v4.verses.byRubResponse(VALID_RUB_NUMBER, {
+          page: 2,
+          perPage: 2,
+        }),
+      ]);
+
+      expect(endpointRequests.map((u) => u.pathname).sort()).toEqual([
+        `/content/api/v4/verses/by_hizb/${VALID_HIZB_NUMBER}`,
+        `/content/api/v4/verses/by_juz/${VALID_JUZ_NUMBER}`,
+        `/content/api/v4/verses/by_page/${VALID_PAGE_NUMBER}`,
+        "/content/api/v4/verses/by_range",
+        `/content/api/v4/verses/by_rub/${VALID_RUB_NUMBER}`,
+      ]);
+      for (const reqUrl of endpointRequests) {
+        expect(reqUrl.searchParams.get("page")).toBe("2");
+        expect(reqUrl.searchParams.get("per_page")).toBe("2");
+      }
+
+      for (const response of [byRange, byPage, byJuz, byHizb, byRub]) {
+        expect(response.verses).toBeInstanceOf(Array);
+        expect(response.pagination).toEqual({
+          perPage: 2,
+          currentPage: 2,
+          nextPage: null,
+          totalPages: 2,
+          totalRecords: 3,
+        });
+      }
+
+      await expect(
+        // @ts-expect-error - invalid chapter ID
+        testClient.content.v4.verses.byChapterResponse(INVALID_CHAPTER_ID),
+      ).rejects.toThrowError("Invalid chapter id");
+    });
+  });
 });
