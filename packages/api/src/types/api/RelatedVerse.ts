@@ -1,13 +1,6 @@
 import type { VerseKey } from "../common/verse-key";
 import type { Pagination } from "./Pagination";
 
-/**
- * Pagination of the related verses endpoints. `nextPage` is `null` on the last page.
- */
-export interface RelatedVersesPagination extends Omit<Pagination, "nextPage"> {
-  nextPage: number | null;
-}
-
 /** The book or source a relation comes from. */
 export interface RelatedVerseSource {
   id: number;
@@ -83,13 +76,13 @@ export interface RelatedVerseGroupedRelation {
 
 export interface RelatedVersesByKeyResponse {
   relatedVerses: RelatedVerse[];
-  pagination: RelatedVersesPagination;
+  pagination: Pagination;
 }
 
 export interface RelatedVersesGroupedByKeyResponse {
   verseKey: VerseKey;
   relations: RelatedVerseGroupedRelation[];
-  pagination: RelatedVersesPagination;
+  pagination: Pagination;
 }
 
 export interface RelatedVerseRelationsResponse {
@@ -102,7 +95,7 @@ export interface RelatedVerseRelationResponse {
   relation: RelatedVerseRelation;
   /** The approved groups of the relation, with every verse of each group. */
   subRelations: RelatedVerseSubRelation[];
-  pagination: RelatedVersesPagination;
+  pagination: Pagination;
 }
 
 export interface RelatedVerseSubRelationResponse {
