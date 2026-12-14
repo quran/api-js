@@ -40,6 +40,7 @@ describe("@quranjs/api/public type surface", () => {
         ChapterRecitationSnapshotRecord,
         ContentSyncResourceGroup,
         MushafFontAssetSnapshotRecord,
+        MushafLineSnapshotRecord,
         MushafMetadataSnapshotRecord,
         MushafPageSnapshotRecord,
         MushafSnapshotRecord,
@@ -235,11 +236,33 @@ describe("@quranjs/api/public type surface", () => {
         cssClass: null,
         cssStyle: null,
       };
+      const surahNameLine: MushafLineSnapshotRecord = {
+        recordType: "mushaf_line",
+        id: 883,
+        mushafId: 2,
+        pageNumber: 50,
+        lineNumber: 1,
+        lineType: "surah_name",
+        surahNumber: 3,
+        updatedAt: "2023-08-15T00:18:42.946Z",
+      };
+      const bismillahLine: MushafLineSnapshotRecord = {
+        recordType: "mushaf_line",
+        id: 885,
+        mushafId: 2,
+        pageNumber: 50,
+        lineNumber: 2,
+        lineType: "bismillah",
+        surahNumber: null,
+        updatedAt: "2023-08-15T00:18:42.962Z",
+      };
       const mushafRecords: MushafSnapshotRecord[] = [
         mushafMetadata,
         mushafPage,
         fontAsset,
         mushafWord,
+        surahNameLine,
+        bismillahLine,
       ];
 
       void storage;

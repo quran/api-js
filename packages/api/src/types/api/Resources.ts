@@ -204,11 +204,36 @@ export interface MushafWordSnapshotRecord extends Record<string, unknown> {
   cssStyle: string | null;
 }
 
+/**
+ * How one line of a Mushaf page is laid out. Mushaf snapshots end with these records, ordered by
+ * `pageNumber`, `lineNumber` and `id`. A line that has words but no record is justified, so most
+ * lines have none. Some Mushafs have no line records yet, and snapshots generated before the
+ * server-side rollout omit them. A change to a Mushaf's lines arrives as one `RESOURCE_INVALIDATE`
+ * for that Mushaf, not as `ROW_*` mutations.
+ */
+export interface MushafLineSnapshotRecord extends Record<string, unknown> {
+  recordType: "mushaf_line";
+  id: number;
+  mushafId: number;
+  pageNumber: number;
+  /** 1-based line number within the page, as in `MushafWordSnapshotRecord.lineNumber`. */
+  lineNumber: number;
+  /**
+   * `"surah_name"` (the line shows a surah's name), `"bismillah"`, `"center"` (a centered line of
+   * Quran words) or `"justified"`.
+   */
+  lineType: "surah_name" | "bismillah" | "center" | "justified";
+  /** The surah whose name a `"surah_name"` line shows; `null` for every other line type. */
+  surahNumber: number | null;
+  updatedAt: string;
+}
+
 export type MushafSnapshotRecord =
   | MushafMetadataSnapshotRecord
   | MushafPageSnapshotRecord
   | MushafFontAssetSnapshotRecord
-  | MushafWordSnapshotRecord;
+  | MushafWordSnapshotRecord
+  | MushafLineSnapshotRecord;
 
 export interface QuranCoreChapterSnapshotRecord extends Record<string, unknown> {
   recordType: "chapter";

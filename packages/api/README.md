@@ -439,8 +439,9 @@ const snapshot = await client.resources.findSnapshot<MushafSnapshotRecord>(
 ```
 
 Mushaf snapshots include layout metadata, pages, publicly distributable font
-assets, and words. Store the final `nextSyncToken` and use it with the same
-`resources` filter on subsequent sync calls.
+assets, words, and line types (`MushafLineSnapshotRecord`, which marks
+surah-name, bismillah, and centered lines). Store the final `nextSyncToken` and
+use it with the same `resources` filter on subsequent sync calls.
 
 Chapter-recitation snapshots contain chapter audio files and their associated
 verse and word timing segments. Segment timestamps and tuple boundaries are

@@ -476,6 +476,26 @@ describe("Resources API", () => {
                   css_class: null,
                   css_style: null,
                 },
+                {
+                  record_type: "mushaf_line",
+                  id: 883,
+                  mushaf_id: 1,
+                  page_number: 50,
+                  line_number: 1,
+                  line_type: "surah_name",
+                  surah_number: 3,
+                  updated_at: "2023-08-15T00:18:42.946Z",
+                },
+                {
+                  record_type: "mushaf_line",
+                  id: 885,
+                  mushaf_id: 1,
+                  page_number: 50,
+                  line_number: 2,
+                  line_type: "bismillah",
+                  surah_number: null,
+                  updated_at: "2023-08-15T00:18:42.962Z",
+                },
               ],
             });
           },
@@ -510,6 +530,28 @@ describe("Resources API", () => {
         sourceVerseId: 1,
         positionInPage: 1,
       });
+      expect(snapshot.records.slice(4)).toEqual([
+        {
+          recordType: "mushaf_line",
+          id: 883,
+          mushafId: 1,
+          pageNumber: 50,
+          lineNumber: 1,
+          lineType: "surah_name",
+          surahNumber: 3,
+          updatedAt: "2023-08-15T00:18:42.946Z",
+        },
+        {
+          recordType: "mushaf_line",
+          id: 885,
+          mushafId: 1,
+          pageNumber: 50,
+          lineNumber: 2,
+          lineType: "bismillah",
+          surahNumber: null,
+          updatedAt: "2023-08-15T00:18:42.962Z",
+        },
+      ]);
     });
 
     it("returns camel-cased word-by-word translation records", async () => {
