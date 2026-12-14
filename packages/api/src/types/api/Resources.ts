@@ -305,8 +305,22 @@ export type QuranCoreSnapshotRecord =
   | QuranCoreHizbSnapshotRecord
   | QuranCoreRubElHizbSnapshotRecord;
 
+/**
+ * Where a word-by-word row's word sits in the Quran, so rows can be placed in reading order
+ * without `quran_core:1`. All three are `null` when the row's `wordId` matches no Quran word.
+ * They are optional because snapshots generated before the server-side rollout omit them.
+ */
+interface WordByWordPlacementFields extends Record<string, unknown> {
+  /** Verse key of the word, such as `"1:1"`. */
+  verseKey?: string | null;
+  /** 1-based position of the word within its verse. */
+  position?: number | null;
+  /** Character type of the word: `"word"`, or `"end"` for the verse-number marker. */
+  charTypeName?: string | null;
+}
+
 export interface WordByWordTranslationSnapshotRecord
-  extends Record<string, unknown> {
+  extends WordByWordPlacementFields {
   id: number;
   resourceContentId: number;
   resourceId: number;
@@ -319,7 +333,7 @@ export interface WordByWordTranslationSnapshotRecord
 }
 
 export interface WordByWordTransliterationSnapshotRecord
-  extends Record<string, unknown> {
+  extends WordByWordPlacementFields {
   id: number;
   resourceContentId: number;
   resourceId: number;
