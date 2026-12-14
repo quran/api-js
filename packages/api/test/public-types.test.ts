@@ -147,6 +147,9 @@ describe("@quranjs/api/public type surface", () => {
         languageName: "english",
         text: "bis'mi",
         updatedAt: "2026-08-30T02:43:00Z",
+        verseKey: "1:1",
+        position: 1,
+        charTypeName: "word",
       };
       const record: WordByWordTranslationSnapshotRecord = {
         id: 1,
@@ -165,6 +168,9 @@ describe("@quranjs/api/public type surface", () => {
         languageName: null,
         text: null,
         priority: null,
+        verseKey: null,
+        position: null,
+        charTypeName: null,
       };
       const mushafMetadata: MushafMetadataSnapshotRecord = {
         recordType: "mushaf",

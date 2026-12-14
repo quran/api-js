@@ -233,6 +233,9 @@ describe("Resources API", () => {
                       language_name: "english",
                       text: "bis'mi",
                       updated_at: "2026-08-30T02:43:00Z",
+                      verse_key: "1:1",
+                      position: 1,
+                      char_type_name: "word",
                     },
                     snapshot_url: null,
                     unavailable_reason: null,
@@ -263,6 +266,9 @@ describe("Resources API", () => {
         languageName: "english",
         text: "bis'mi",
         updatedAt: "2026-08-30T02:43:00Z",
+        verseKey: "1:1",
+        position: 1,
+        charTypeName: "word",
       });
     });
 
@@ -531,6 +537,9 @@ describe("Resources API", () => {
                   text: "In",
                   priority: 1,
                   updated_at: "2026-08-19T02:43:00Z",
+                  verse_key: "1:1",
+                  position: 1,
+                  char_type_name: "word",
                 },
               ],
             });
@@ -560,6 +569,9 @@ describe("Resources API", () => {
           text: "In",
           priority: 1,
           updatedAt: "2026-08-19T02:43:00Z",
+          verseKey: "1:1",
+          position: 1,
+          charTypeName: "word",
         },
       ]);
     });
@@ -588,6 +600,9 @@ describe("Resources API", () => {
                   language_name: "english",
                   text: "bis'mi",
                   updated_at: "2026-08-30T02:43:00Z",
+                  verse_key: "1:1",
+                  position: 1,
+                  char_type_name: "word",
                 },
               ],
             });
@@ -616,6 +631,9 @@ describe("Resources API", () => {
           languageName: "english",
           text: "bis'mi",
           updatedAt: "2026-08-30T02:43:00Z",
+          verseKey: "1:1",
+          position: 1,
+          charTypeName: "word",
         },
       ]);
     });
