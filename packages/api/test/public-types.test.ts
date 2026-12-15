@@ -68,7 +68,8 @@ describe("@quranjs/api/public type surface", () => {
       const transliterationResourceGroup: ContentSyncResourceGroup = "word_by_word_transliterations";
       const quranCoreResourceGroup: ContentSyncResourceGroup = "quran_core";
       const chapterInfoGroup: ContentSyncResourceGroup = "chapter_infos";
-      const edition: ChapterInfoResource = { id: 90, direction: null, languageCode: null };
+      const includedResource: ChapterInfoResource = { id: 90 };
+      const edition: ChapterInfoResource = { ...includedResource, direction: null, languageCode: null };
       const chapterInfo: ChapterInfoSnapshotRecord = {
         id: 501,
         resourceContentId: 90,

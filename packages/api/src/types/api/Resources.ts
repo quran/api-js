@@ -62,8 +62,8 @@ export interface ChapterInfoResource {
   authorName?: string;
   slug?: string;
   languageName?: string;
-  languageCode: string | null;
-  direction: string | null;
+  languageCode?: string | null;
+  direction?: string | null;
   translatedName?: TranslatedName;
 }
 
