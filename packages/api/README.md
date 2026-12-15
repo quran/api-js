@@ -518,8 +518,9 @@ records are exposed through the `QuranCoreWordSnapshotRecord` type; prefer
 `textIndopakNastaleeq` for IndoPak word text (`textIndopak` is deprecated and
 retained only for backwards compatibility). `textIndopakNastaleeq` is optional
 and may be absent from snapshots generated before it was added; the same
-applies to the optional `textImlaei` word field. Publication is pending
-content/licensing approval.
+applies to the optional `textImlaei` word field. Both verse and word records
+expose `textQpcHafs` (string or null), which older snapshots may omit. Use the
+verse field for full verse text. Publication is pending content/licensing approval.
 
 ```ts
 import type { QuranCoreSnapshotRecord } from "@quranjs/api";
@@ -534,12 +535,13 @@ const core = await client.resources.findSnapshot<QuranCoreSnapshotRecord>(
 );
 for (const record of core.records) {
   if (record.recordType === "verse")
-    console.log(record.verseKey, record.textUthmani);
+    console.log(record.verseKey, record.textUthmani, record.textQpcHafs);
   if (record.recordType === "word")
     console.log(
       record.location,
       record.textIndopakNastaleeq ?? record.textIndopak,
       record.textImlaei,
+      record.textQpcHafs,
       record.textUthmaniTajweed,
     );
 }

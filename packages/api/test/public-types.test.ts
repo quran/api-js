@@ -49,6 +49,7 @@ describe("@quranjs/api/public type surface", () => {
         MushafWordSnapshotRecord,
         QuranCoreJuzSnapshotRecord,
         QuranCoreSnapshotRecord,
+        QuranCoreVerseSnapshotRecord,
         QuranCoreWordSnapshotRecord,
         WordByWordTransliterationSnapshotRecord,
         WordByWordTranslationSnapshotRecord,
@@ -131,6 +132,9 @@ describe("@quranjs/api/public type surface", () => {
         firstVerseId: 1, lastVerseId: 148, versesCount: 148,
         verseMapping: { "1": "1-7" }, updatedAt: "2026-09-21T00:00:00Z",
       };
+      const readHafs = (
+        record: QuranCoreVerseSnapshotRecord | QuranCoreWordSnapshotRecord,
+      ): string | null | undefined => record.textQpcHafs;
       const coreWord: QuranCoreWordSnapshotRecord = {
         recordType: "word",
         id: 1,
@@ -144,10 +148,11 @@ describe("@quranjs/api/public type surface", () => {
         textIndopak: "بِسْمِ",
         textIndopakNastaleeq: "بِسْمِ",
         textImlaei: "بِسْمِ",
+        textQpcHafs: "بِسۡمِ",
         textUthmaniTajweed: "بِسْمِ",
         updatedAt: "2026-09-21T00:00:00Z",
       };
-      // Snapshots generated before the backfill omit textIndopakNastaleeq and textImlaei.
+      // Older snapshots can omit the later script fields.
       const legacyCoreWord: QuranCoreWordSnapshotRecord = {
         recordType: "word",
         id: 2,
@@ -307,7 +312,7 @@ describe("@quranjs/api/public type surface", () => {
       void quranCoreResourceGroup;
       void chapterRecitationRecords;
       void coreRecord;
-      void legacyCoreWord;
+      readHafs(legacyCoreWord);
       void transliterationRecord;
       void genericRecord;
       void nullableRecord;
