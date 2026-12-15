@@ -4,9 +4,7 @@ import type {
   ApiParams,
   AuthorizeUrlQuery,
   ChapterId,
-  ContentResourceSnapshotIfModifiedOptions,
   ContentSyncOptions,
-  ContentSyncResourceGroup,
   HizbNumber,
   HTTPMethod,
   JuzNumber,
@@ -474,19 +472,8 @@ const createContentFacade = (
       },
     },
     resources: {
-      findSnapshot: (
-        resourceGroup: ContentSyncResourceGroup,
-        id: string | number,
-        query?: ApiParams,
-      ) => resources.findSnapshot(resourceGroup, id, query),
-      findSnapshotIfModified: <
-        TRecord extends Record<string, unknown> = Record<string, unknown>,
-      >(
-        resourceGroup: ContentSyncResourceGroup,
-        id: string | number,
-        options?: ContentResourceSnapshotIfModifiedOptions,
-      ) =>
-        resources.findSnapshotIfModified<TRecord>(resourceGroup, id, options),
+      findSnapshot: resources.findSnapshot.bind(resources),
+      findSnapshotIfModified: resources.findSnapshotIfModified.bind(resources),
       chapterInfos: {
         list: (query?: ApiParams) => resources.findAllChapterInfos(query),
       },

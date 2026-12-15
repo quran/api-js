@@ -443,6 +443,39 @@ assets, words, and line types (`MushafLineSnapshotRecord`, which marks
 surah-name, bismillah, and centered lines). Store the final `nextSyncToken` and
 use it with the same `resources` filter on subsequent sync calls.
 
+For chapter introductions, choose an edition from `findAllChapterInfos()` and
+use its resource content ID, not a chapter number, in the `chapter_infos` filter
+and snapshot calls. The listing includes `languageCode` and `direction`, both
+of which can be `null`.
+
+```ts
+const editions = await client.resources.findAllChapterInfos();
+const editionId = editions[0]?.id;
+if (editionId != null) {
+  await client.resources.sync({
+    bootstrap: true,
+    resources: `chapter_infos:${editionId}`,
+  });
+  const { records } = await client.resources.findSnapshot(
+    "chapter_infos",
+    editionId,
+  );
+  const coveredChapters = new Set(records.map((row) => row.chapterId));
+}
+```
+
+Both `findSnapshot()` and `findSnapshotIfModified()` infer
+`ChapterInfoSnapshotRecord` for `"chapter_infos"`. Each row has the same edition
+ID in `resourceId` and `resourceContentId` and preserves the HTML in `text`.
+The keys `shortText`, `source`, and `languageName` are always present
+but can be `null`. Rows are ordered by `chapterId` then `id`. An edition may
+cover only some chapters; missing chapters have no placeholder or fallback.
+
+Snapshot rows have no `recordType`. For incremental changes, use
+`client.resources.sync<ChapterInfoSnapshotRecord>()` with the same filter and
+saved token. Row mutations have `recordType: "chapter_info"` and a `recordKey`
+equal to the row's `id` as a string, not its `chapterId`.
+
 Chapter-recitation snapshots contain chapter audio files and their associated
 verse and word timing segments. Segment timestamps and tuple boundaries are
 milliseconds from the start of the chapter file; each tuple is

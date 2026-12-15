@@ -62,6 +62,8 @@ export interface ChapterInfoResource {
   authorName?: string;
   slug?: string;
   languageName?: string;
+  languageCode: string | null;
+  direction: string | null;
   translatedName?: TranslatedName;
 }
 
@@ -83,6 +85,7 @@ export interface ChapterReciterResource {
 
 export type ContentSyncResourceGroup =
   | "articles"
+  | "chapter_infos"
   | "chapter_recitations"
   | "mushafs"
   | "quran_core"
@@ -91,6 +94,23 @@ export type ContentSyncResourceGroup =
   | "translations"
   | "word_by_word_transliterations"
   | "word_by_word_translations";
+
+/** A chapter introduction in a `chapter_infos` snapshot or row mutation. */
+export type ChapterInfoSnapshotRecord = {
+  /** Row ID, sent as a string in the mutation's `recordKey`. */
+  id: number;
+  resourceContentId: number;
+  /** The edition ID, equal to `resourceContentId`. */
+  resourceId: number;
+  chapterId: number;
+  languageId: number;
+  languageName: string | null;
+  /** Full introduction with its original HTML. */
+  text: string;
+  shortText: string | null;
+  source: string | null;
+  updatedAt: string;
+};
 
 export interface ChapterAudioFileSnapshotRecord
   extends Record<string, unknown> {

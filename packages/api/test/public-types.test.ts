@@ -37,6 +37,8 @@ describe("@quranjs/api/public type surface", () => {
       import type {
         AudioSegmentSnapshotRecord,
         ChapterAudioFileSnapshotRecord,
+        ChapterInfoResource,
+        ChapterInfoSnapshotRecord,
         ChapterRecitationSnapshotRecord,
         ContentSyncResourceGroup,
         MushafFontAssetSnapshotRecord,
@@ -65,6 +67,27 @@ describe("@quranjs/api/public type surface", () => {
       const chapterResourceGroup: ContentSyncResourceGroup = "chapter_recitations";
       const transliterationResourceGroup: ContentSyncResourceGroup = "word_by_word_transliterations";
       const quranCoreResourceGroup: ContentSyncResourceGroup = "quran_core";
+      const chapterInfoGroup: ContentSyncResourceGroup = "chapter_infos";
+      const edition: ChapterInfoResource = { id: 90, direction: null, languageCode: null };
+      const chapterInfo: ChapterInfoSnapshotRecord = {
+        id: 501,
+        resourceContentId: 90,
+        resourceId: 90,
+        chapterId: 2,
+        languageId: 38,
+        languageName: null,
+        text: "<p>Introduction to Al-Baqarah.</p>",
+        shortText: null,
+        source: null,
+        updatedAt: "2026-12-15T00:00:00Z",
+      };
+      const editionId: number = chapterInfo.resourceId;
+      const html: string = chapterInfo.text;
+      const { shortText, source, languageName, ...incomplete } = chapterInfo;
+      // @ts-expect-error Nullable fields must still be present.
+      const missingFields: ChapterInfoSnapshotRecord = incomplete;
+      // @ts-expect-error Only the mutation envelope has a discriminator.
+      chapterInfo.recordType;
       const chapterAudioFile: ChapterAudioFileSnapshotRecord = {
         recordType: "chapter_audio_file",
         id: 10,
@@ -275,6 +298,10 @@ describe("@quranjs/api/public type surface", () => {
       void resourceGroup;
       void mushafResourceGroup;
       void chapterResourceGroup;
+      void chapterInfoGroup;
+      void edition;
+      void editionId;
+      void html;
       void transliterationResourceGroup;
       void quranCoreResourceGroup;
       void chapterRecitationRecords;
