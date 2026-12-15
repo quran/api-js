@@ -18,6 +18,13 @@ const representativeOperations = [
   [
     "content",
     "v4",
+    "getRelatedVerseSubRelation",
+    "get",
+    "/related_verses/relations/{id}/{sub_relation_id}",
+  ],
+  [
+    "content",
+    "v4",
     "listSurahTafsirs",
     "get",
     "/tafsirs/{resource_id}/by_chapter/{chapter_number}",

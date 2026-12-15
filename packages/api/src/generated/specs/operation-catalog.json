@@ -758,6 +758,81 @@
             ]
           }
         },
+        "listRelatedVersesByKey": {
+          "auth": "app",
+          "method": "get",
+          "path": "/related_verses/by_key/{verse_key}",
+          "scopes": {
+            "contractVersion": "content-scopes/v1",
+            "granularAnyOf": [
+              "content.quran.read"
+            ],
+            "legacyAnyOf": [
+              "content.read",
+              "content"
+            ]
+          }
+        },
+        "listRelatedVersesGroupedByKey": {
+          "auth": "app",
+          "method": "get",
+          "path": "/related_verses/by_key/{verse_key}/grouped",
+          "scopes": {
+            "contractVersion": "content-scopes/v1",
+            "granularAnyOf": [
+              "content.quran.read"
+            ],
+            "legacyAnyOf": [
+              "content.read",
+              "content"
+            ]
+          }
+        },
+        "listRelatedVerseRelations": {
+          "auth": "app",
+          "method": "get",
+          "path": "/related_verses/relations",
+          "scopes": {
+            "contractVersion": "content-scopes/v1",
+            "granularAnyOf": [
+              "content.quran.read"
+            ],
+            "legacyAnyOf": [
+              "content.read",
+              "content"
+            ]
+          }
+        },
+        "getRelatedVerseRelation": {
+          "auth": "app",
+          "method": "get",
+          "path": "/related_verses/relations/{id}",
+          "scopes": {
+            "contractVersion": "content-scopes/v1",
+            "granularAnyOf": [
+              "content.quran.read"
+            ],
+            "legacyAnyOf": [
+              "content.read",
+              "content"
+            ]
+          }
+        },
+        "getRelatedVerseSubRelation": {
+          "auth": "app",
+          "method": "get",
+          "path": "/related_verses/relations/{id}/{sub_relation_id}",
+          "scopes": {
+            "contractVersion": "content-scopes/v1",
+            "granularAnyOf": [
+              "content.quran.read"
+            ],
+            "legacyAnyOf": [
+              "content.read",
+              "content"
+            ]
+          }
+        },
         "listJuzs": {
           "auth": "app",
           "method": "get",
@@ -1958,7 +2033,7 @@
       },
       "service": "content",
       "version": "v4",
-      "contractSha256": "898e0a33b9584385f2a34a8cbb85edd890af54135d5e8bc150552dc7d5623a1d"
+      "contractSha256": "eb8af78d9acb424923913d3024d38ade8d4648aaa84d1999585bf96cb34f4c4e"
     }
   },
   "oauth2": {

@@ -384,6 +384,7 @@ export const createPublicRuntimeClient = (config: PublicClientConfig) => {
       v1: quranReflectV1,
     },
     raw,
+    relatedVerses: serverOnlyGuard,
     resources: serverOnlyGuard,
     search: serverOnlyGuard,
     verses: serverOnlyGuard,
