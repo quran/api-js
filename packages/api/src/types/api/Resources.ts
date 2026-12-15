@@ -206,24 +206,27 @@ export interface MushafWordSnapshotRecord extends Record<string, unknown> {
 
 /**
  * How one line of a Mushaf page is laid out. Mushaf snapshots end with these records, ordered by
- * `pageNumber`, `lineNumber` and `id`. A line that has words but no record is justified, so most
- * lines have none. Some Mushafs have no line records yet, and snapshots generated before the
- * server-side rollout omit them. A change to a Mushaf's lines arrives as one `RESOURCE_INVALIDATE`
- * for that Mushaf, not as `ROW_*` mutations.
+ * `pageNumber`, `lineNumber` and `id`. A line with no record is justified, so most lines have none.
+ * A Mushaf may have no line records, and snapshots generated before the server-side rollout omit
+ * them. A change to a Mushaf's lines arrives as one `RESOURCE_INVALIDATE` for that Mushaf (or a
+ * `RESOURCE_DELETE` if it is no longer published), never as `ROW_*` mutations.
  */
 export interface MushafLineSnapshotRecord extends Record<string, unknown> {
   recordType: "mushaf_line";
   id: number;
   mushafId: number;
   pageNumber: number;
-  /** 1-based line number within the page, as in `MushafWordSnapshotRecord.lineNumber`. */
+  /** 1-based line number within the page, numbered as `MushafWordSnapshotRecord.lineNumber`. */
   lineNumber: number;
   /**
-   * `"surah_name"` (the line shows a surah's name), `"bismillah"`, `"center"` (a centered line of
-   * Quran words) or `"justified"`.
+   * `"surah_name"` (the line shows a surah's name), `"bismillah"` or `"center"` (a centered line of
+   * Quran words). Never `"justified"`: a justified line has no record.
    */
-  lineType: "surah_name" | "bismillah" | "center" | "justified";
-  /** The surah whose name a `"surah_name"` line shows; `null` for every other line type. */
+  lineType: "surah_name" | "bismillah" | "center";
+  /**
+   * The surah whose name a `"surah_name"` line shows; always set on those lines. `null` on
+   * `"bismillah"` and `"center"` lines.
+   */
   surahNumber: number | null;
   updatedAt: string;
 }

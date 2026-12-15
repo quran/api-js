@@ -256,6 +256,11 @@ describe("@quranjs/api/public type surface", () => {
         surahNumber: null,
         updatedAt: "2023-08-15T00:18:42.962Z",
       };
+      const justifiedLine: MushafLineSnapshotRecord = {
+        ...bismillahLine,
+        // @ts-expect-error justified lines have no record, so "justified" is not a line type
+        lineType: "justified",
+      };
       const mushafRecords: MushafSnapshotRecord[] = [
         mushafMetadata,
         mushafPage,
@@ -279,6 +284,7 @@ describe("@quranjs/api/public type surface", () => {
       void genericRecord;
       void nullableRecord;
       void mushafRecords;
+      void justifiedLine;
     `;
     const options: ts.CompilerOptions = {
       baseUrl: process.cwd(),
