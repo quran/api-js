@@ -1,7 +1,8 @@
 import { http, HttpResponse } from "msw";
-import { describe, expect, it } from "vitest";
+import { describe, expect, expectTypeOf, it } from "vitest";
 
 import type {
+  ChapterInfoSnapshotRecord,
   MushafSnapshotRecord,
   QuranCoreSnapshotRecord,
   WordByWordTranslationSnapshotRecord,
@@ -15,6 +16,19 @@ const VALID_RECITATION_ID = "1";
 const VALID_TRANSLATION_ID = "1";
 const VALID_TAFSIR_ID = "169";
 
+const chapterInfoRow = {
+  id: 501,
+  resource_content_id: 90,
+  resource_id: 90,
+  chapter_id: 2,
+  language_id: 38,
+  language_name: null,
+  text: "<p>Introduction to <em>Al-Baqarah</em>.</p>",
+  short_text: null,
+  source: null,
+  updated_at: "2026-12-15T00:00:00Z",
+};
+
 const expectCapturedUrl = (url: URL | null): URL => {
   expect(url).not.toBeNull();
   return url!;
@@ -22,10 +36,25 @@ const expectCapturedUrl = (url: URL | null): URL => {
 
 describe("Resources API", () => {
   describe("findAllChapterInfos()", () => {
-    it("should return an array of chapter infos", async () => {
-      const response = await testClient.resources.findAllChapterInfos();
-      expect(response).toBeInstanceOf(Array);
-      expect(response).toBeDefined();
+    it("returns each edition's language code and direction, including nulls", async () => {
+      server.use(
+        http.get(
+          "https://apis.quran.foundation/content/api/v4/resources/chapter_infos",
+          () =>
+            HttpResponse.json({
+              chapter_infos: [
+                { id: 90, language_code: "en", direction: "ltr" },
+                { id: 91, language_code: null, direction: null },
+              ],
+            }),
+        ),
+      );
+
+      const editions = await testClient.resources.findAllChapterInfos();
+      expect(editions).toEqual([
+        { id: 90, languageCode: "en", direction: "ltr" },
+        { id: 91, languageCode: null, direction: null },
+      ]);
     });
   });
 
@@ -202,6 +231,68 @@ describe("Resources API", () => {
       expect(mutation?.data?.verseKey).toBe("26:153");
     });
 
+    it("identifies chapter_info mutations by string row ID", async () => {
+      server.use(
+        http.get(
+          "https://apis.quran.foundation/content/api/v4/resources/sync",
+          ({ request }) => {
+            expect(new URL(request.url).searchParams.get("resources")).toBe(
+              "chapter_infos:90",
+            );
+            return HttpResponse.json({
+              sync: {
+                sync_until_sequence: 44,
+                has_more: false,
+                next_page_url: null,
+                next_sync_token: "sync-token-44",
+                mutations: [
+                  {
+                    sequence: 44,
+                    type: "ROW_UPDATE",
+                    resource_group: "chapter_infos",
+                    resource_id: 90,
+                    resource_content_id: 90,
+                    record_type: "chapter_info",
+                    record_key: "501",
+                    source_record_id: 501,
+                    changed_at: chapterInfoRow.updated_at,
+                    data: {
+                      ...chapterInfoRow,
+                      language_name: "english",
+                      short_text: "Al-Baqarah",
+                      source: "Quran Foundation",
+                    },
+                    snapshot_url: null,
+                    unavailable_reason: null,
+                  },
+                ],
+              },
+            });
+          },
+        ),
+      );
+
+      const { sync } = await testClient.resources.sync<ChapterInfoSnapshotRecord>({
+        resources: "chapter_infos:90",
+        syncToken: "sync-token-43",
+      });
+      expect(sync.mutations[0]).toMatchObject({
+        resourceGroup: "chapter_infos",
+        recordType: "chapter_info",
+        recordKey: "501",
+        data: {
+          id: 501,
+          resourceContentId: 90,
+          resourceId: 90,
+          chapterId: 2,
+          languageName: "english",
+          shortText: "Al-Baqarah",
+          source: "Quran Foundation",
+          text: chapterInfoRow.text,
+        },
+      });
+    });
+
     it("returns word transliteration mutation metadata and data", async () => {
       server.use(
         http.get(
@@ -318,6 +409,52 @@ describe("Resources API", () => {
   });
 
   describe("findSnapshot()", () => {
+    it("preserves chapter introduction HTML and nulls without a discriminator", async () => {
+      server.use(
+        http.get(
+          "https://apis.quran.foundation/content/api/v4/resources/snapshots/chapter_infos/90",
+          () =>
+            HttpResponse.json({
+              resource_group: "chapter_infos",
+              resource_id: 90,
+              resource_content_id: 90,
+              schema_version: 1,
+              sync_sequence: 43,
+              records: [chapterInfoRow],
+            }),
+        ),
+      );
+
+      const snapshot = await testClient.resources.findSnapshot(
+        "chapter_infos",
+        90,
+      );
+      expectTypeOf(snapshot.records).toEqualTypeOf<ChapterInfoSnapshotRecord[]>();
+      expect(snapshot.resourceGroup).toBe("chapter_infos");
+      expect(snapshot.records).toStrictEqual([
+        {
+          id: 501,
+          resourceContentId: 90,
+          resourceId: 90,
+          chapterId: 2,
+          languageId: 38,
+          languageName: null,
+          text: chapterInfoRow.text,
+          shortText: null,
+          source: null,
+          updatedAt: chapterInfoRow.updated_at,
+        },
+      ]);
+
+      const result = await testClient.content.v4.resources.findSnapshotIfModified(
+        "chapter_infos",
+        "90",
+        { ifNoneMatch: 'W/"stale-etag"' },
+      );
+      expectTypeOf(result.snapshot).toEqualTypeOf<typeof snapshot | null>();
+      expect(result.snapshot).toEqual(snapshot);
+    });
+
     it("returns typed Quran core records without Mushaf-specific pages", async () => {
       let requestUrl: URL | null = null;
       server.use(
@@ -476,6 +613,26 @@ describe("Resources API", () => {
                   css_class: null,
                   css_style: null,
                 },
+                {
+                  record_type: "mushaf_line",
+                  id: 883,
+                  mushaf_id: 1,
+                  page_number: 50,
+                  line_number: 1,
+                  line_type: "surah_name",
+                  surah_number: 3,
+                  updated_at: "2023-08-15T00:18:42.946Z",
+                },
+                {
+                  record_type: "mushaf_line",
+                  id: 885,
+                  mushaf_id: 1,
+                  page_number: 50,
+                  line_number: 2,
+                  line_type: "bismillah",
+                  surah_number: null,
+                  updated_at: "2023-08-15T00:18:42.962Z",
+                },
               ],
             });
           },
@@ -510,6 +667,28 @@ describe("Resources API", () => {
         sourceVerseId: 1,
         positionInPage: 1,
       });
+      expect(snapshot.records.slice(4)).toEqual([
+        {
+          recordType: "mushaf_line",
+          id: 883,
+          mushafId: 1,
+          pageNumber: 50,
+          lineNumber: 1,
+          lineType: "surah_name",
+          surahNumber: 3,
+          updatedAt: "2023-08-15T00:18:42.946Z",
+        },
+        {
+          recordType: "mushaf_line",
+          id: 885,
+          mushafId: 1,
+          pageNumber: 50,
+          lineNumber: 2,
+          lineType: "bismillah",
+          surahNumber: null,
+          updatedAt: "2023-08-15T00:18:42.962Z",
+        },
+      ]);
     });
 
     it("returns camel-cased word-by-word translation records", async () => {

@@ -62,6 +62,8 @@ export interface ChapterInfoResource {
   authorName?: string;
   slug?: string;
   languageName?: string;
+  languageCode?: string | null;
+  direction?: string | null;
   translatedName?: TranslatedName;
 }
 
@@ -83,6 +85,7 @@ export interface ChapterReciterResource {
 
 export type ContentSyncResourceGroup =
   | "articles"
+  | "chapter_infos"
   | "chapter_recitations"
   | "mushafs"
   | "quran_core"
@@ -91,6 +94,23 @@ export type ContentSyncResourceGroup =
   | "translations"
   | "word_by_word_transliterations"
   | "word_by_word_translations";
+
+/** A chapter introduction in a `chapter_infos` snapshot or row mutation. */
+export type ChapterInfoSnapshotRecord = {
+  /** Row ID, sent as a string in the mutation's `recordKey`. */
+  id: number;
+  resourceContentId: number;
+  /** The edition ID, equal to `resourceContentId`. */
+  resourceId: number;
+  chapterId: number;
+  languageId: number;
+  languageName: string | null;
+  /** Full introduction with its original HTML. */
+  text: string;
+  shortText: string | null;
+  source: string | null;
+  updatedAt: string;
+};
 
 export interface ChapterAudioFileSnapshotRecord
   extends Record<string, unknown> {
@@ -204,11 +224,39 @@ export interface MushafWordSnapshotRecord extends Record<string, unknown> {
   cssStyle: string | null;
 }
 
+/**
+ * How one line of a Mushaf page is laid out. Mushaf snapshots end with these records, ordered by
+ * `pageNumber`, `lineNumber` and `id`. A line with no record is justified, so most lines have none.
+ * A Mushaf may have no line records, and snapshots generated before the server-side rollout omit
+ * them. A change to a Mushaf's lines arrives as one `RESOURCE_INVALIDATE` for that Mushaf (or a
+ * `RESOURCE_DELETE` if it is no longer published), never as `ROW_*` mutations.
+ */
+export interface MushafLineSnapshotRecord extends Record<string, unknown> {
+  recordType: "mushaf_line";
+  id: number;
+  mushafId: number;
+  pageNumber: number;
+  /** 1-based line number within the page, numbered as `MushafWordSnapshotRecord.lineNumber`. */
+  lineNumber: number;
+  /**
+   * `"surah_name"` (the line shows a surah's name), `"bismillah"` or `"center"` (a centered line of
+   * Quran words). Never `"justified"`: a justified line has no record.
+   */
+  lineType: "surah_name" | "bismillah" | "center";
+  /**
+   * The surah whose name a `"surah_name"` line shows; always set on those lines. `null` on
+   * `"bismillah"` and `"center"` lines.
+   */
+  surahNumber: number | null;
+  updatedAt: string;
+}
+
 export type MushafSnapshotRecord =
   | MushafMetadataSnapshotRecord
   | MushafPageSnapshotRecord
   | MushafFontAssetSnapshotRecord
-  | MushafWordSnapshotRecord;
+  | MushafWordSnapshotRecord
+  | MushafLineSnapshotRecord;
 
 export interface QuranCoreChapterSnapshotRecord extends Record<string, unknown> {
   recordType: "chapter";

@@ -1,6 +1,7 @@
 import type {
   BaseApiParams,
   ChapterInfoResource,
+  ChapterInfoSnapshotRecord,
   ChapterReciterResource,
   ContentResourceSnapshot,
   ContentResourceSnapshotIfModifiedOptions,
@@ -235,6 +236,12 @@ export class QuranResources {
     );
   }
 
+  /** Fetch the chapter introductions for an edition by resource content ID. */
+  findSnapshot(
+    resourceGroup: "chapter_infos",
+    id: string | number,
+    options?: ContentResourceSnapshotOptions,
+  ): Promise<ContentResourceSnapshot<ChapterInfoSnapshotRecord>>;
   /**
    * Fetch the current full snapshot for a syncable public content resource.
    * @param {ContentSyncResourceGroup} resourceGroup
@@ -243,9 +250,14 @@ export class QuranResources {
    * @example
    * client.resources.findSnapshot("word_by_word_transliterations", 60)
    */
-  async findSnapshot<
+  findSnapshot<
     TRecord extends Record<string, unknown> = Record<string, unknown>,
   >(
+    resourceGroup: ContentSyncResourceGroup,
+    id: string | number,
+    options?: ContentResourceSnapshotOptions,
+  ): Promise<ContentResourceSnapshot<TRecord>>;
+  async findSnapshot<TRecord extends Record<string, unknown>>(
     resourceGroup: ContentSyncResourceGroup,
     id: string | number,
     options?: ContentResourceSnapshotOptions,
@@ -256,6 +268,12 @@ export class QuranResources {
     );
   }
 
+  /** Fetch an edition's chapter introductions unless `ifNoneMatch` matches its ETag. */
+  findSnapshotIfModified(
+    resourceGroup: "chapter_infos",
+    id: string | number,
+    options?: ContentResourceSnapshotIfModifiedOptions,
+  ): Promise<ContentResourceSnapshotIfModifiedResult<ChapterInfoSnapshotRecord>>;
   /**
    * Fetch a snapshot only if it changed since the copy you hold, using its `ETag`.
    *
@@ -272,9 +290,14 @@ export class QuranResources {
    * });
    * if (!result.notModified) save(result.snapshot, result.etag);
    */
-  async findSnapshotIfModified<
+  findSnapshotIfModified<
     TRecord extends Record<string, unknown> = Record<string, unknown>,
   >(
+    resourceGroup: ContentSyncResourceGroup,
+    id: string | number,
+    options?: ContentResourceSnapshotIfModifiedOptions,
+  ): Promise<ContentResourceSnapshotIfModifiedResult<TRecord>>;
+  async findSnapshotIfModified<TRecord extends Record<string, unknown>>(
     resourceGroup: ContentSyncResourceGroup,
     id: string | number,
     options: ContentResourceSnapshotIfModifiedOptions = {},

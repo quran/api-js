@@ -37,9 +37,12 @@ describe("@quranjs/api/public type surface", () => {
       import type {
         AudioSegmentSnapshotRecord,
         ChapterAudioFileSnapshotRecord,
+        ChapterInfoResource,
+        ChapterInfoSnapshotRecord,
         ChapterRecitationSnapshotRecord,
         ContentSyncResourceGroup,
         MushafFontAssetSnapshotRecord,
+        MushafLineSnapshotRecord,
         MushafMetadataSnapshotRecord,
         MushafPageSnapshotRecord,
         MushafSnapshotRecord,
@@ -64,6 +67,28 @@ describe("@quranjs/api/public type surface", () => {
       const chapterResourceGroup: ContentSyncResourceGroup = "chapter_recitations";
       const transliterationResourceGroup: ContentSyncResourceGroup = "word_by_word_transliterations";
       const quranCoreResourceGroup: ContentSyncResourceGroup = "quran_core";
+      const chapterInfoGroup: ContentSyncResourceGroup = "chapter_infos";
+      const includedResource: ChapterInfoResource = { id: 90 };
+      const edition: ChapterInfoResource = { ...includedResource, direction: null, languageCode: null };
+      const chapterInfo: ChapterInfoSnapshotRecord = {
+        id: 501,
+        resourceContentId: 90,
+        resourceId: 90,
+        chapterId: 2,
+        languageId: 38,
+        languageName: null,
+        text: "<p>Introduction to Al-Baqarah.</p>",
+        shortText: null,
+        source: null,
+        updatedAt: "2026-12-15T00:00:00Z",
+      };
+      const editionId: number = chapterInfo.resourceId;
+      const html: string = chapterInfo.text;
+      const { shortText, source, languageName, ...incomplete } = chapterInfo;
+      // @ts-expect-error Nullable fields must still be present.
+      const missingFields: ChapterInfoSnapshotRecord = incomplete;
+      // @ts-expect-error Only the mutation envelope has a discriminator.
+      chapterInfo.recordType;
       const chapterAudioFile: ChapterAudioFileSnapshotRecord = {
         recordType: "chapter_audio_file",
         id: 10,
@@ -235,11 +260,38 @@ describe("@quranjs/api/public type surface", () => {
         cssClass: null,
         cssStyle: null,
       };
+      const surahNameLine: MushafLineSnapshotRecord = {
+        recordType: "mushaf_line",
+        id: 883,
+        mushafId: 2,
+        pageNumber: 50,
+        lineNumber: 1,
+        lineType: "surah_name",
+        surahNumber: 3,
+        updatedAt: "2023-08-15T00:18:42.946Z",
+      };
+      const bismillahLine: MushafLineSnapshotRecord = {
+        recordType: "mushaf_line",
+        id: 885,
+        mushafId: 2,
+        pageNumber: 50,
+        lineNumber: 2,
+        lineType: "bismillah",
+        surahNumber: null,
+        updatedAt: "2023-08-15T00:18:42.962Z",
+      };
+      const justifiedLine: MushafLineSnapshotRecord = {
+        ...bismillahLine,
+        // @ts-expect-error justified lines have no record, so "justified" is not a line type
+        lineType: "justified",
+      };
       const mushafRecords: MushafSnapshotRecord[] = [
         mushafMetadata,
         mushafPage,
         fontAsset,
         mushafWord,
+        surahNameLine,
+        bismillahLine,
       ];
 
       void storage;
@@ -247,6 +299,10 @@ describe("@quranjs/api/public type surface", () => {
       void resourceGroup;
       void mushafResourceGroup;
       void chapterResourceGroup;
+      void chapterInfoGroup;
+      void edition;
+      void editionId;
+      void html;
       void transliterationResourceGroup;
       void quranCoreResourceGroup;
       void chapterRecitationRecords;
@@ -256,6 +312,7 @@ describe("@quranjs/api/public type surface", () => {
       void genericRecord;
       void nullableRecord;
       void mushafRecords;
+      void justifiedLine;
     `;
     const options: ts.CompilerOptions = {
       baseUrl: process.cwd(),
