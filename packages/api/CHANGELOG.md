@@ -1,5 +1,11 @@
 # @quranjs/api
 
+## 4.6.0
+
+### Minor Changes
+
+- b42e13f: Add optional `textQpcHafs` to Quran core verse and word snapshot records. Older Content Sync snapshots may omit the field.
+
 ## 4.5.0
 
 ### Minor Changes
