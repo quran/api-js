@@ -477,14 +477,15 @@ describe("Resources API", () => {
                 {
                   record_type: "verse", id: 1, chapter_id: 1,
                   verse_number: 1, verse_index: 1, verse_key: "1:1",
-                  text_uthmani: "بِسْمِ ٱللَّهِ", updated_at: "2026-09-21T00:00:00Z",
+                  text_uthmani: "بِسْمِ ٱللَّهِ", text_qpc_hafs: "بِسۡمِ ٱللَّهِ",
+                  updated_at: "2026-09-21T00:00:00Z",
                 },
                 {
                   record_type: "word", id: 1, verse_id: 1, chapter_id: 1,
                   position: 1, verse_key: "1:1", location: "1:1:1",
                   char_type_id: 1, char_type_name: "word",
                   text_indopak: "بِسۡمِ", text_indopak_nastaleeq: "بِسۡمِ",
-                  text_imlaei: "بِسْمِ",
+                  text_imlaei: "بِسْمِ", text_qpc_hafs: "بِسۡمِ",
                   text_uthmani_tajweed: "بِسْمِ", updated_at: "2026-09-21T00:00:00Z",
                 },
                 {
@@ -519,17 +520,19 @@ describe("Resources API", () => {
       expect(snapshot.records[0]).not.toHaveProperty("pages");
       expect(snapshot.records[1]).toMatchObject({
         recordType: "verse", verseKey: "1:1", textUthmani: "بِسْمِ ٱللَّهِ",
+        textQpcHafs: "بِسۡمِ ٱللَّهِ",
       });
       expect(snapshot.records[2]).toMatchObject({
         recordType: "word", location: "1:1:1",
         textIndopak: "بِسۡمِ", textIndopakNastaleeq: "بِسۡمِ",
-        textImlaei: "بِسْمِ",
+        textImlaei: "بِسْمِ", textQpcHafs: "بِسۡمِ",
       });
       expect(snapshot.records[3]).toMatchObject({
         recordType: "word", location: "1:1:2", textIndopak: "اللّٰهِ",
       });
       expect(snapshot.records[3]).not.toHaveProperty("textIndopakNastaleeq");
       expect(snapshot.records[3]).not.toHaveProperty("textImlaei");
+      expect(snapshot.records[3]).not.toHaveProperty("textQpcHafs");
       expect(snapshot.records[4]).toMatchObject({
         recordType: "rub_el_hizb", rubElHizbNumber: 1, firstVerseId: 1,
       });

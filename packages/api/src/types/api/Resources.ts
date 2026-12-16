@@ -283,6 +283,8 @@ export interface QuranCoreVerseSnapshotRecord extends Record<string, unknown> {
   verseIndex: number;
   verseKey: string;
   textUthmani: string;
+  /** QPC Hafs verse text. Older snapshots may omit this field. */
+  textQpcHafs?: string | null;
   juzNumber: number | null;
   hizbNumber: number | null;
   rubElHizbNumber: number | null;
@@ -317,6 +319,8 @@ export interface QuranCoreWordSnapshotRecord extends Record<string, unknown> {
    * generated before the server-side backfill do not include it.
    */
   textImlaei?: string | null;
+  /** QPC Hafs word text. Older snapshots may omit this field. */
+  textQpcHafs?: string | null;
   textUthmaniTajweed: string | null;
   updatedAt: string;
 }
