@@ -21,7 +21,7 @@ If you have been assigned to fix an issue or develop a new feature, please follo
 - Install dependencies by running `$ pnpm install`
 - Rebuild the package as you edit by running `$ pnpm dev`
 - Implement your changes in `packages/api/src/` and add tests in `packages/api/test/`
-- Before you open a pull request, run `$ pnpm lint`, `$ pnpm typecheck`, `$ pnpm test` and `$ pnpm build`. CI runs these too.
+- Before you open a pull request, run `$ pnpm lint`, `$ pnpm typecheck`, `$ pnpm test`, `$ pnpm build` and `$ pnpm --filter @quranjs/api check:operation-catalogs`. CI runs these too.
 - If your change affects the published package, add a changeset by running `$ pnpm changeset` (see [Releases](#releases))
 - To try your local build in another project, run `$ pnpm build`, then link `packages/api` into that project, for example with `$ pnpm link <path-to-api-js>/packages/api`
 - Maintainers with the API services running locally can smoke-test a build with `$ pnpm --filter @quranjs/api smoke:local:server` (needs `CLIENT_ID` and `CLIENT_SECRET`) or `smoke:local:public` (needs `CLIENT_ID` and `QF_USER_ACCESS_TOKEN`). The scripts in `packages/api/test/smoke/` show the local service URLs they use.
