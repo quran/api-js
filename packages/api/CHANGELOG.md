@@ -1,5 +1,11 @@
 # @quranjs/api
 
+## 4.6.1
+
+### Patch Changes
+
+- 30f696e: Ignore inherited JavaScript property names in QuranReflect formatting ranges so invalid formatting cannot produce malformed list tags.
+
 ## 4.6.0
 
 ### Minor Changes
