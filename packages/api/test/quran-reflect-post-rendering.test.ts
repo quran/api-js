@@ -58,4 +58,18 @@ describe("QuranReflect post rendering", () => {
       }),
     ).toBe("Hi Sarah #dua");
   });
+  it("ignores Object.prototype keys in formatting ranges", () => {
+    const post = {
+      body: "Hello world",
+      formatting: [
+        { type: "toString" as never, start: 0, end: 11 },
+        { type: "constructor" as never, start: 0, end: 5 },
+      ],
+    };
+
+    expect(getQuranReflectPostLines(post)).toEqual([
+      { segments: [{ text: "Hello world" }] },
+    ]);
+    expect(renderQuranReflectPostHtml(post)).toBe("Hello world");
+  });
 });

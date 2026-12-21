@@ -45,7 +45,7 @@ const LIST_TAGS: Record<QuranReflectPostListType, string> = {
 const HASHTAG_PATTERN = /(^|\s)#([\p{L}\p{N}_-]+)/gu;
 
 const isList = (type: string): type is QuranReflectPostListType =>
-  type in LIST_TAGS;
+  Object.prototype.hasOwnProperty.call(LIST_TAGS, type);
 
 const isRange = (body: string, start: unknown, end: unknown): boolean =>
   Number.isInteger(start) &&
@@ -68,7 +68,8 @@ const getFormatting = (
     const { type, start, end } = (range ?? {}) as Partial<FormattingRange>;
     return (
       typeof type === "string" &&
-      (type in INLINE_FLAGS || isList(type)) &&
+      (Object.prototype.hasOwnProperty.call(INLINE_FLAGS, type) ||
+        isList(type)) &&
       isRange(body, start, end)
     );
   });
