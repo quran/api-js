@@ -86,6 +86,26 @@ export interface QuranReflectPostSourceApp {
   url: string;
 }
 
+export type QuranReflectReactionType =
+  | "reaction1"
+  | "reaction2"
+  | "reaction3"
+  | "reaction4"
+  | "reaction5"
+  | "reaction6";
+
+export interface QuranReflectReactionCount {
+  reactionType: QuranReflectReactionType;
+  count: number;
+}
+
+export interface QuranReflectReactionResult {
+  action: "applied" | "changed" | "removed";
+  reactionType: QuranReflectReactionType | null;
+  previousReactionType: QuranReflectReactionType | null;
+  reactionsCount: number;
+}
+
 export interface QuranReflectPost {
   id: number | string;
   authorId?: string;
@@ -103,6 +123,10 @@ export interface QuranReflectPost {
   languageId?: number;
   languageName?: string;
   likesCount?: number;
+  reactionsCount?: number;
+  reactions?: QuranReflectReactionCount[];
+  isLiked?: boolean;
+  myReaction?: QuranReflectReactionType | null;
   mentions?: QuranReflectPostMentionOccurrence[];
   moderationStatus?: number;
   postTypeId?: number | null;
