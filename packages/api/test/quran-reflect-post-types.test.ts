@@ -82,10 +82,12 @@ describe("QuranReflect post type surface", () => {
         body: "Updated reflection",
       });
       void serverClient.quranReflect.v1.posts.get(123);
-      void serverClient.quranReflect.v1.raw.postsControllerSetReaction({
-        path: { id: 42 },
-        body: { reactionType: chosen },
-      });
+      const selection = { path: { id: 42 }, body: { reactionType: chosen } };
+      const serverResult: Promise<QuranReflectReactionResult> =
+        serverClient.quranReflect.v1.raw.postsControllerSetReaction(selection);
+      const publicResult: Promise<QuranReflectReactionResult> =
+        publicClient.quranReflect.v1.raw.postsControllerSetReaction(selection);
+      void [serverResult, publicResult];
 
       const sourceApp: QuranReflectPostSourceApp = {
         name: "Example Partner App",
