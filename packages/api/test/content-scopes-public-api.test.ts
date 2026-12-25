@@ -1,4 +1,5 @@
 import { createServerClient } from "@/server";
+import { SearchMode } from "@/types";
 import { describe, expect, it, vi } from "vitest";
 
 /**
@@ -204,7 +205,7 @@ describe("granular mode works through the public typed API", () => {
     const { fetchImpl, scopes } = makeFetch();
     const client = granularClient(fetchImpl as never);
 
-    await client.search.search("mercy", {});
+    await client.search.search("mercy", { mode: SearchMode.Quick });
 
     expect(scopes).toEqual(["search"]);
   });

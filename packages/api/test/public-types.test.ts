@@ -25,14 +25,16 @@ const formatDiagnostics = (diagnostics: readonly ts.Diagnostic[]): string =>
     })
     .join("\n");
 
-describe("@quranjs/api/public type surface", () => {
-  it("exports public session and content sync types", () => {
+describe("SDK entrypoint types", () => {
+  it("checks search options, public sessions and content sync types", () => {
     const sourceFile = path.join(
       process.cwd(),
       "test",
       "__public-entrypoint-types.ts",
     );
     const source = `
+      import { SearchMode } from "@quranjs/api";
+      import type { ServerClient } from "@quranjs/api/server";
       import type { PublicClient, TokenStorage, UserSession } from "@quranjs/api/public";
       import type {
         AudioSegmentSnapshotRecord,
@@ -54,6 +56,16 @@ describe("@quranjs/api/public type surface", () => {
         WordByWordTransliterationSnapshotRecord,
         WordByWordTranslationSnapshotRecord,
       } from "@quranjs/api";
+
+      declare const server: ServerClient;
+      server.search.v1.query({ query: "mercy", mode: SearchMode.Quick, size: 5 });
+      server.search.search("نور", { mode: SearchMode.Advanced, exactMatchesOnly: "1" });
+      // @ts-expect-error Search requires a mode.
+      server.search.query({ query: "mercy" });
+      // @ts-expect-error Size is a number.
+      server.search.v1.query({ query: "mercy", mode: SearchMode.Quick, size: "ten" });
+      // @ts-expect-error Exact matches use a binary string.
+      server.search.search("نور", { mode: SearchMode.Advanced, exactMatchesOnly: true });
 
       const storage: TokenStorage = {
         getSession: async (): Promise<UserSession | null> => ({
@@ -330,6 +342,7 @@ describe("@quranjs/api/public type surface", () => {
         "@/*": ["src/*"],
         "@quranjs/api": ["src/index.ts"],
         "@quranjs/api/public": ["src/public.ts"],
+        "@quranjs/api/server": ["src/server.ts"],
       },
       skipLibCheck: true,
       strict: true,
