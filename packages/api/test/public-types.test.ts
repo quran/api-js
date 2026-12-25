@@ -60,6 +60,9 @@ describe("SDK entrypoint types", () => {
       declare const server: ServerClient;
       server.search.v1.query({ query: "mercy", mode: SearchMode.Quick, size: 5 });
       server.search.search("نور", { mode: SearchMode.Advanced, exactMatchesOnly: "1" });
+      server.search.v1.query({ query: "mercy", mode: "quick" });
+      // @ts-expect-error Unknown search modes are rejected.
+      server.search.v1.query({ query: "mercy", mode: "slow" });
       // @ts-expect-error Search requires a mode.
       server.search.query({ query: "mercy" });
       // @ts-expect-error Size is a number.

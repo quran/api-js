@@ -41,8 +41,8 @@ export enum SearchMode {
  * Options shared by the positional and object-based search methods.
  */
 export interface SearchOptions extends BaseApiParams {
-  /** Search mode */
-  mode: SearchMode;
+  /** Search mode, as a `SearchMode` member or its plain string value */
+  mode: SearchMode | `${SearchMode}`;
   /** Filter translations */
   filterTranslations?: string | string[];
   /** For advanced search, limit to exact matches */
