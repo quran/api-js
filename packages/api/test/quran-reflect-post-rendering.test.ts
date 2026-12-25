@@ -35,6 +35,29 @@ describe("QuranReflect post rendering", () => {
     expect(renderQuranReflectPostHtml(post, options)).toBe(html);
   });
 
+  it.each([
+    ["Arabic harakat", "#القُرآن", "القُرآن"],
+    ["Arabic harakat and underscore", "#صَلاة_الفجر", "صَلاة_الفجر"],
+    ["Urdu kasra", "#قرآنِ_پاک", "قرآنِ_پاک"],
+    [
+      "Persian zero-width non-joiner",
+      "#رمضان\u200cالمبارک",
+      "رمضان\u200cالمبارک",
+    ],
+    ["Bengali vowel signs", "#কুরআন", "কুরআন"],
+    ["Devanagari vowel signs and nukta", "#क़ुरआन", "क़ुरआन"],
+  ])("keeps combining marks inside a hashtag: %s", (_, body, tag) => {
+    expect(getQuranReflectPostLines({ body: `Read ${body} today` })).toEqual([
+      {
+        segments: [
+          { text: "Read " },
+          { text: body, hashtag: tag },
+          { text: " today" },
+        ],
+      },
+    ]);
+  });
+
   it("builds links with the supplied callbacks", () => {
     const post = {
       body: "Hi Sarah #dua",

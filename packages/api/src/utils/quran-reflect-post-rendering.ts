@@ -42,7 +42,10 @@ const LIST_TAGS: Record<QuranReflectPostListType, string> = {
   NUMBERED_LIST: "ol",
 };
 // A hashtag starts the body or follows whitespace, so URL fragments are not tags.
-const HASHTAG_PATTERN = /(^|\s)#([\p{L}\p{N}_-]+)/gu;
+// Combining marks (\p{M}) and the zero-width joiners belong to the word: Arabic
+// harakat, Urdu and Persian marks and the vowel signs of Indic scripts are not
+// letters, and a tag would otherwise end at the first one (#القُرآن -> #الق).
+const HASHTAG_PATTERN = /(^|\s)#((?:[\p{L}\p{N}_-]|\p{M}|\u200c|\u200d)+)/gu;
 
 const isList = (type: string): type is QuranReflectPostListType =>
   Object.prototype.hasOwnProperty.call(LIST_TAGS, type);
