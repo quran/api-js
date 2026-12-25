@@ -1,6 +1,4 @@
-import type { QuranFetchClient, SearchParams, SearchResponse } from "@/types";
-
-type SearchOptions = Omit<SearchParams, "query">;
+import type { QuranFetchClient, SearchOptions, SearchResponse } from "@/types";
 
 /**
  * Search API methods

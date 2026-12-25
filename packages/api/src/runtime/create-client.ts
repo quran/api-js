@@ -590,12 +590,8 @@ export const createRuntimeClient = (
   const quranReflectV1 = createQuranReflectFacade(fetcher);
   const oauth2V1 = createOAuth2Facade(fetcher, mode, config);
 
-  const query = ({
-    query: searchQuery,
-    ...options
-  }: {
-    query: string;
-  } & Omit<SearchParams, "query">) => searchClient.search(searchQuery, options);
+  const query = ({ query: searchQuery, ...options }: SearchParams) =>
+    searchClient.search(searchQuery, options);
 
   const search = Object.assign(searchClient, {
     query,

@@ -38,13 +38,11 @@ export enum SearchMode {
 }
 
 /**
- * Search parameters
+ * Options shared by the positional and object-based search methods.
  */
-export interface SearchParams extends BaseApiParams {
-  /** Search mode */
-  mode: SearchMode;
-  /** Search query */
-  query: string;
+export interface SearchOptions extends BaseApiParams {
+  /** Search mode, as a `SearchMode` member or its plain string value */
+  mode: SearchMode | `${SearchMode}`;
   /** Filter translations */
   filterTranslations?: string | string[];
   /** For advanced search, limit to exact matches */
@@ -73,4 +71,10 @@ export interface SearchParams extends BaseApiParams {
   wordFields?: Partial<Record<WordField, boolean>>;
   /** Include word data in verse filters */
   words?: boolean;
+}
+
+/** Search parameters including the query text. */
+export interface SearchParams extends SearchOptions {
+  /** Search query */
+  query: string;
 }
