@@ -1,5 +1,8 @@
 import type { AuthService } from "@/generated/public-contracts";
-import type { QuranReflectPostsFacade } from "@/runtime/quran-reflect-posts";
+import type {
+  QuranReflectPostsFacade,
+  QuranReflectRawOperations,
+} from "@/runtime/quran-reflect-posts";
 import type {
   ApiParams,
   AuthorizeUrlQuery,
@@ -45,7 +48,7 @@ type GeneratedGroup = Record<string, RawOperation>;
 type QuranReflectFacade = {
   comments: GeneratedGroup;
   posts: QuranReflectPostsFacade;
-  raw: Record<string, RawOperation>;
+  raw: QuranReflectRawOperations;
   rooms: GeneratedGroup;
   tags: GeneratedGroup;
   users: GeneratedGroup;
@@ -220,7 +223,7 @@ const createQuranReflectFacade = (
       generatedGroups.posts ?? {},
       createUserServiceRequest(fetcher, "quranReflect"),
     ),
-    raw,
+    raw: raw as QuranReflectRawOperations,
     rooms: generatedGroups.rooms ?? {},
     tags: generatedGroups.tags ?? {},
     users: generatedGroups.users ?? {},

@@ -3,6 +3,11 @@ import { Language } from "@/types";
 
 import { createRuntimeClient } from "./runtime/create-client";
 
+export type {
+  QuranReflectReactionCount,
+  QuranReflectReactionResult,
+  QuranReflectReactionType,
+} from "@/types";
 export { createAppStateReconciler } from "./runtime/app-state-reconciler";
 export {
   AppStateProtocolError,

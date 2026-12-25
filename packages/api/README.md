@@ -602,3 +602,17 @@ MIT © [Quran Foundation](https://quran.foundation)
 [build-badge]: https://github.com/quran/api-js/workflows/CI/badge.svg
 [build]: https://github.com/quran/api-js/actions?query=workflow%3ACI
 [downloads-badge]: https://img.shields.io/npm/dm/@quranjs/api
+
+## QuranReflect reactions
+
+Use a user token with `post.like`. The identifiers in picker order are
+`reaction1` Moved (default), `reaction2` Grateful, `reaction3` Amazed, `reaction4` Thinking,
+`reaction5` Responding and `reaction6` Praying. Selecting the same reaction twice removes it.
+After a timeout, read the post’s `myReaction` before deciding whether to submit another request.
+
+```ts
+const result = await client.quranReflect.v1.raw.postsControllerSetReaction({
+  path: { id: 42 },
+  body: { reactionType: "reaction1" },
+});
+```
