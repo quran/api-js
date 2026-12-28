@@ -404,6 +404,23 @@ translations `content.translations.read`; tafsirs `content.tafsirs.read`; chapte
 
 For new apps, prefer the runtime-specific `@quranjs/api/server` and `@quranjs/api/public` entrypoints.
 
+### QuranReflect post reactors
+
+List the people who reacted to a QuranReflect post. Use a user token with the `post.read` scope,
+and ask for at most 20 people per page.
+
+```typescript
+const { data, counts, pages } = await client.quranReflect.v1.posts.getReactors(
+  42,
+  { page: 1, limit: 20 },
+);
+
+// Only the people who chose one reaction.
+await client.quranReflect.v1.posts.getReactors(42, {
+  reactionType: "reaction1",
+});
+```
+
 ## Documentation
 
 For complete documentation, guides, and API reference, visit:

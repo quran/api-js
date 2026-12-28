@@ -4,6 +4,7 @@ import type {
   OperationRequest,
   QuranReflectPost,
   QuranReflectPostMutationResponse,
+  QuranReflectPostReactorsResponse,
   UpdateQuranReflectPostPayload,
 } from "@/types";
 
@@ -65,9 +66,22 @@ type GetQuranReflectPost = {
   (request?: OperationRequest): Promise<unknown>;
 };
 
+type GetQuranReflectPostReactors = {
+  (
+    id: string | number,
+    query?: ApiParams,
+  ): Promise<QuranReflectPostReactorsResponse>;
+  (
+    request: QuranReflectPostGetOperationRequest,
+  ): Promise<QuranReflectPostReactorsResponse>;
+  (request?: OperationRequest): Promise<unknown>;
+};
+
 export type QuranReflectPostsFacade = GeneratedGroup & {
   create: CreateQuranReflectPost;
   get: GetQuranReflectPost;
+  /** List the people who reacted to a post, one page at a time. */
+  getReactors: GetQuranReflectPostReactors;
   update: UpdateQuranReflectPost;
 };
 
@@ -147,10 +161,24 @@ export const createQuranReflectPostsFacade = (
     >;
   }) as GetQuranReflectPost;
 
+  // Written by hand because the OpenAPI documents the catalogs come from do not list this route yet.
+  const getReactors: GetQuranReflectPostReactors = ((
+    idOrRequest: string | number | QuranReflectPostGetOperationRequest,
+    query?: ApiParams,
+  ) => {
+    const operationRequest =
+      typeof idOrRequest === "string" || typeof idOrRequest === "number"
+        ? { path: { id: idOrRequest }, query }
+        : idOrRequest;
+
+    return request("GET", "/v1/posts/{id}/reactions", operationRequest);
+  }) as GetQuranReflectPostReactors;
+
   return {
     ...generatedPosts,
     create,
     get,
+    getReactors,
     update,
   };
 };

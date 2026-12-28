@@ -37,6 +37,7 @@ describe("QuranReflect post type surface", () => {
         CreateQuranReflectPostPayload,
         QuranReflectPost,
         QuranReflectPostMutationResponse,
+        QuranReflectPostReactorsResponse,
         QuranReflectPostSourceApp,
       } from "@quranjs/api";
       import { createPublicClient } from "@quranjs/api/public";
@@ -70,6 +71,12 @@ describe("QuranReflect post type surface", () => {
         body: "Updated reflection",
       });
       void serverClient.quranReflect.v1.posts.get(123);
+
+      const serverReactors: Promise<QuranReflectPostReactorsResponse> =
+        serverClient.quranReflect.v1.posts.getReactors(123, { limit: 20 });
+      const publicReactors: Promise<QuranReflectPostReactorsResponse> =
+        publicClient.quranReflect.v1.posts.getReactors({ path: { id: 123 } });
+      void [serverReactors, publicReactors];
 
       const sourceApp: QuranReflectPostSourceApp = {
         name: "Example Partner App",

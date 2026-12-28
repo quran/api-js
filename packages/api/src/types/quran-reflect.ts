@@ -170,3 +170,34 @@ export interface QuranReflectPostMutationResponse {
   post?: QuranReflectPost;
   error?: unknown;
 }
+
+/** A person who reacted to a post. */
+export interface QuranReflectPostReactor {
+  id: string;
+  username: string;
+  fullName: string;
+  memberType?: number;
+  verified: boolean;
+  reactionType: string;
+  /** Whether the signed-in user follows this person. */
+  isFollowed: boolean;
+  avatarUrls: {
+    small: string;
+    medium: string;
+    large: string;
+  };
+}
+
+/** One page of the people who reacted to a post. */
+export interface QuranReflectPostReactorsResponse {
+  data: QuranReflectPostReactor[];
+  /** Number of reactions of each type, whatever `reactionType` filter was sent. */
+  counts: { reactionType: string; count: number }[];
+  /** Number of reactions that match the `reactionType` filter. */
+  total: number;
+  /** Number of reactions of all types. */
+  reactionsCount: number;
+  currentPage: number;
+  limit: number;
+  pages: number;
+}
