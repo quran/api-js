@@ -1,6 +1,7 @@
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 
+import type { UserSession } from "../src/types";
 import { server } from "../mocks/server";
 import { Language, SearchMode } from "../src";
 import { createServerClient } from "../src/server";
@@ -575,6 +576,200 @@ describe("createServerClient", () => {
     expect(storedSession).toMatchObject({
       accessToken: "replayed-access-token",
       refreshToken: "refresh-token-2",
+    });
+  });
+
+  describe("when another request already refreshed the session", () => {
+    /** A token host that rotates refresh tokens and rejects one that was already used. */
+    const setup = (expiresAt: number) => {
+      const usedRefreshTokens: string[] = [];
+      const store: { session: UserSession | null } = {
+        session: {
+          accessToken: "access-token-1",
+          expiresAt,
+          refreshToken: "refresh-token-1",
+        },
+      };
+
+      server.use(
+        http.post("http://localhost:5444/oauth2/token", async ({ request }) => {
+          const body = new URLSearchParams(await request.text());
+          const refreshToken = body.get("refresh_token") ?? "";
+          if (usedRefreshTokens.includes(refreshToken)) {
+            usedRefreshTokens.push(refreshToken);
+            return HttpResponse.json(
+              { error: "invalid_grant" },
+              { status: 400 },
+            );
+          }
+
+          usedRefreshTokens.push(refreshToken);
+          const next = usedRefreshTokens.length + 1;
+          return HttpResponse.json({
+            access_token: `access-token-${next}`,
+            expires_in: 3600,
+            refresh_token: `refresh-token-${next}`,
+            token_type: "bearer",
+          });
+        }),
+      );
+
+      const createClient = (
+        getSession: () => UserSession | null | Promise<UserSession | null>,
+      ) =>
+        createServerClient({
+          clientId: "client-id",
+          clientSecret: "client-secret",
+          services: {
+            authBaseUrl: "http://localhost:3001",
+            oauth2BaseUrl: "http://localhost:5444",
+          },
+          storage: {
+            getSession,
+            setSession: (session) => {
+              store.session = session;
+            },
+          },
+        });
+
+      return { createClient, store, usedRefreshTokens };
+    };
+
+    const createGate = () => {
+      let open: () => void = () => undefined;
+      const opened = new Promise<void>((resolve) => {
+        open = resolve;
+      });
+      return { open, opened };
+    };
+
+    it("reuses the new session for a 401 that arrives after the refresh", async () => {
+      const { createClient, store, usedRefreshTokens } = setup(
+        Date.now() + 3_600_000,
+      );
+      const gate = createGate();
+      const bookmarkTokens: (string | null)[] = [];
+
+      server.use(
+        http.get("http://localhost:3001/v1/notes", ({ request }) =>
+          request.headers.get("x-auth-token") === "access-token-1"
+            ? HttpResponse.json({ error: "Unauthorized" }, { status: 401 })
+            : HttpResponse.json({ data: [{ id: "note-1" }] }),
+        ),
+        http.get("http://localhost:3001/v1/bookmarks", async ({ request }) => {
+          const token = request.headers.get("x-auth-token");
+          bookmarkTokens.push(token);
+          if (token === "access-token-1") {
+            await gate.opened;
+            return HttpResponse.json(
+              { error: "Unauthorized" },
+              { status: 401 },
+            );
+          }
+          return HttpResponse.json({ data: [{ id: "bookmark-1" }] });
+        }),
+      );
+
+      const client = createClient(() => store.session);
+      const slowRequest = client.auth.v1.bookmarks.list();
+      await client.auth.v1.notes.list();
+      gate.open();
+      const slowResponse = (await slowRequest) as DataListResponse;
+
+      expect(slowResponse.data[0]?.id).toBe("bookmark-1");
+      expect(usedRefreshTokens).toEqual(["refresh-token-1"]);
+      expect(bookmarkTokens).toEqual(["access-token-1", "access-token-2"]);
+      expect(store.session).toMatchObject({
+        accessToken: "access-token-2",
+        refreshToken: "refresh-token-2",
+      });
+    });
+
+    it("does not reuse a spent refresh token read by a slow session store", async () => {
+      const { createClient, store, usedRefreshTokens } = setup(
+        Date.now() + 1_000,
+      );
+      const gate = createGate();
+      let reads = 0;
+
+      server.use(
+        http.get("http://localhost:3001/v1/notes", () =>
+          HttpResponse.json({ data: [{ id: "note-1" }] }),
+        ),
+      );
+
+      const client = createClient(async () => {
+        const session = store.session;
+        reads += 1;
+        // The first read returns the expiring session only after the refresh below.
+        if (reads === 1) await gate.opened;
+        return session;
+      });
+      const slowRequest = client.auth.v1.notes.list();
+      await client.auth.v1.notes.list();
+      gate.open();
+      const slowResponse = (await slowRequest) as DataListResponse;
+
+      expect(slowResponse.data[0]?.id).toBe("note-1");
+      expect(usedRefreshTokens).toEqual(["refresh-token-1"]);
+      expect(store.session).toMatchObject({
+        accessToken: "access-token-2",
+        refreshToken: "refresh-token-2",
+      });
+    });
+
+    it("refreshes the stored session when the newer one is also expiring", async () => {
+      const { createClient, store, usedRefreshTokens } = setup(
+        Date.now() + 1_000,
+      );
+      const gate = createGate();
+      let reads = 0;
+
+      server.use(
+        http.get("http://localhost:3001/v1/notes", () =>
+          HttpResponse.json({ data: [{ id: "note-1" }] }),
+        ),
+      );
+
+      const client = createClient(async () => {
+        const session = store.session;
+        reads += 1;
+        if (reads === 1) await gate.opened;
+        return session;
+      });
+      const request = client.auth.v1.notes.list();
+      store.session = {
+        accessToken: "other-access-token",
+        expiresAt: Date.now() + 1_000,
+        refreshToken: "other-refresh-token",
+      };
+      gate.open();
+      await request;
+
+      expect(usedRefreshTokens).toEqual(["other-refresh-token"]);
+      expect(store.session).toMatchObject({ accessToken: "access-token-2" });
+    });
+
+    it("does not restore a session that was cleared before the refresh", async () => {
+      const { createClient, store, usedRefreshTokens } = setup(
+        Date.now() + 1_000,
+      );
+      const gate = createGate();
+      let reads = 0;
+
+      const client = createClient(async () => {
+        const session = store.session;
+        reads += 1;
+        if (reads === 1) await gate.opened;
+        return session;
+      });
+      const slowRequest = client.auth.v1.notes.list();
+      store.session = null;
+      gate.open();
+
+      await expect(slowRequest).rejects.toThrowError(/session expired/i);
+      expect(usedRefreshTokens).toEqual([]);
+      expect(store.session).toBeNull();
     });
   });
 

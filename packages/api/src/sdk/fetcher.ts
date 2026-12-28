@@ -297,7 +297,7 @@ export class QuranFetcher {
     if (
       this.shouldRetryUserRequest(response, effectiveAuth, request, userSession)
     ) {
-      const refreshedSession = await this.refreshStoredUserSession();
+      const refreshedSession = await this.refreshStoredUserSession(userSession);
       response = await this.performRequest(
         service,
         url,
@@ -592,14 +592,18 @@ export class QuranFetcher {
     this.setTokenHeaders(service, headers, session.accessToken);
   }
 
+  /**
+   * Refresh the stored session once for all concurrent callers.
+   * @param staleSession the session the caller found expiring or had refused with a 401
+   */
   private async refreshStoredUserSession(
-    currentSession?: UserSession | null,
+    staleSession: UserSession | null,
   ): Promise<UserSession> {
     if (this.userSessionRefreshPromise) {
       return this.userSessionRefreshPromise;
     }
 
-    const refreshPromise = this.executeUserSessionRefresh(currentSession);
+    const refreshPromise = this.executeUserSessionRefresh(staleSession);
     this.userSessionRefreshPromise = refreshPromise;
 
     try {
@@ -612,7 +616,7 @@ export class QuranFetcher {
   }
 
   private async executeUserSessionRefresh(
-    currentSession?: UserSession | null,
+    staleSession: UserSession | null,
   ): Promise<UserSession> {
     if (this.mode !== "server" || !("clientSecret" in this.config)) {
       throw new Error(
@@ -622,7 +626,18 @@ export class QuranFetcher {
 
     const clientSecret = this.config.clientSecret;
 
-    const session = currentSession ?? (await this.getUserSession());
+    // The caller's copy can be older than the store: another request may have refreshed the
+    // session and finished since it was read. Refresh tokens rotate, so spending the old one
+    // again would be rejected and sign the user out.
+    const session = await this.getUserSession();
+    if (
+      session?.accessToken &&
+      session.accessToken !== staleSession?.accessToken &&
+      !this.shouldRefreshUserSession(session)
+    ) {
+      return session;
+    }
+
     if (!session?.refreshToken) {
       throw new Error(USER_SESSION_EXPIRED_MESSAGE);
     }
