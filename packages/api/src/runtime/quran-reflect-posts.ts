@@ -108,6 +108,7 @@ export const createQuranReflectPostsFacade = (
     path: string,
     operationRequest?: OperationRequest,
   ) => Promise<unknown>,
+  setReaction?: RawOperation,
 ): QuranReflectPostsFacade => {
   const create: CreateQuranReflectPost = ((
     payloadOrRequest:
@@ -179,6 +180,9 @@ export const createQuranReflectPostsFacade = (
     create,
     get,
     getReactors,
+    // Generated names come from the path, so a documented GET on this path would take the name
+    // `reactions` and turn "set a reaction" into "list who reacted". Keep it on the POST.
+    ...(setReaction && { reactions: setReaction }),
     update,
   };
 };
