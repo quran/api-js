@@ -130,6 +130,12 @@ const formatRefreshFailureMessage = (
   return `Token refresh failed: ${response.status} ${response.statusText}${details}`;
 };
 
+interface UserSessionRefresh {
+  /** False when the session was already in the store, so no refresh token was spent. */
+  refreshed: boolean;
+  session: UserSession;
+}
+
 export class QuranFetcher {
   private appTokens = new Map<string, CachedToken>();
   // Concurrent calls needing the same scope set share one token request, so code that fires
@@ -141,7 +147,7 @@ export class QuranFetcher {
   // Latched to "granular" once an omitted-mode client sees legacy rejected with invalid_scope.
   private resolvedContentScopeMode?: ContentScopeMode;
   private userSession: UserSession | null | undefined;
-  private userSessionRefreshPromise: Promise<UserSession> | null = null;
+  private userSessionRefreshPromise: Promise<UserSessionRefresh> | null = null;
 
   constructor(
     private readonly mode: RuntimeMode,
@@ -294,16 +300,24 @@ export class QuranFetcher {
       operation,
     );
 
-    if (
-      this.shouldRetryUserRequest(response, effectiveAuth, request, userSession)
+    // A session that another request stored is tried first. If it is refused too, refresh it.
+    const refusedTokens = new Set<string>();
+    let session = userSession;
+    let refreshed = false;
+    while (
+      !refreshed &&
+      session &&
+      this.shouldRetryUserRequest(response, effectiveAuth, request, session)
     ) {
-      const refreshedSession = await this.refreshStoredUserSession(userSession);
+      refusedTokens.add(session.accessToken);
+      ({ refreshed, session } =
+        await this.refreshStoredUserSession(refusedTokens));
       response = await this.performRequest(
         service,
         url,
         request,
         effectiveAuth,
-        refreshedSession.accessToken,
+        session.accessToken,
         operation,
       );
     }
@@ -515,7 +529,10 @@ export class QuranFetcher {
       return session;
     }
 
-    return this.refreshStoredUserSession(session);
+    const result = await this.refreshStoredUserSession(
+      new Set([session.accessToken]),
+    );
+    return result.session;
   }
 
   private shouldRefreshUserSession(session: UserSession): boolean {
@@ -594,16 +611,21 @@ export class QuranFetcher {
 
   /**
    * Refresh the stored session once for all concurrent callers.
-   * @param staleSession the session the caller found expiring or had refused with a 401
+   * @param unusableTokens access tokens the caller found expiring or had refused with a 401
    */
   private async refreshStoredUserSession(
-    staleSession: UserSession | null,
-  ): Promise<UserSession> {
-    if (this.userSessionRefreshPromise) {
-      return this.userSessionRefreshPromise;
+    unusableTokens: ReadonlySet<string>,
+  ): Promise<UserSessionRefresh> {
+    while (this.userSessionRefreshPromise) {
+      const result = await this.userSessionRefreshPromise;
+      // The caller that started this may have picked up a stored session that this caller has
+      // already had refused.
+      if (!unusableTokens.has(result.session.accessToken)) {
+        return result;
+      }
     }
 
-    const refreshPromise = this.executeUserSessionRefresh(staleSession);
+    const refreshPromise = this.executeUserSessionRefresh(unusableTokens);
     this.userSessionRefreshPromise = refreshPromise;
 
     try {
@@ -616,8 +638,8 @@ export class QuranFetcher {
   }
 
   private async executeUserSessionRefresh(
-    staleSession: UserSession | null,
-  ): Promise<UserSession> {
+    unusableTokens: ReadonlySet<string>,
+  ): Promise<UserSessionRefresh> {
     if (this.mode !== "server" || !("clientSecret" in this.config)) {
       throw new Error(
         "Automatic session refresh requires @quranjs/api/server or a backend.",
@@ -632,10 +654,10 @@ export class QuranFetcher {
     const session = await this.getUserSession();
     if (
       session?.accessToken &&
-      session.accessToken !== staleSession?.accessToken &&
+      !unusableTokens.has(session.accessToken) &&
       !this.shouldRefreshUserSession(session)
     ) {
-      return session;
+      return { refreshed: false, session };
     }
 
     if (!session?.refreshToken) {
@@ -684,7 +706,7 @@ export class QuranFetcher {
     const refreshedSession = toUserSession(token, session);
     await this.setUserSession(refreshedSession);
 
-    return refreshedSession;
+    return { refreshed: true, session: refreshedSession };
   }
 
   private setTokenHeaders(

@@ -1,5 +1,5 @@
 import { http, HttpResponse } from "msw";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type { UserSession } from "../src/types";
 import { server } from "../mocks/server";
@@ -748,6 +748,101 @@ describe("createServerClient", () => {
 
       expect(usedRefreshTokens).toEqual(["other-refresh-token"]);
       expect(store.session).toMatchObject({ accessToken: "access-token-2" });
+    });
+
+    /** Accepts any token except the given ones, which get a 401. */
+    const rejectTokens = (path: string, rejected: string[], id: string) => {
+      const tokens: (string | null)[] = [];
+      server.use(
+        http.get(`http://localhost:3001/v1/${path}`, ({ request }) => {
+          const token = request.headers.get("x-auth-token");
+          tokens.push(token);
+          return token && rejected.includes(token)
+            ? HttpResponse.json({ error: "Unauthorized" }, { status: 401 })
+            : HttpResponse.json({ data: [{ id }] });
+        }),
+      );
+      return tokens;
+    };
+
+    const otherSession = (): UserSession => ({
+      accessToken: "other-access-token",
+      expiresAt: Date.now() + 3_600_000,
+      refreshToken: "other-refresh-token",
+    });
+
+    it("refreshes when the reused session is refused too", async () => {
+      const { createClient, store, usedRefreshTokens } = setup(
+        Date.now() + 3_600_000,
+      );
+      const tokens = rejectTokens(
+        "notes",
+        ["access-token-1", "other-access-token"],
+        "note-1",
+      );
+      const firstSession = store.session;
+      let reads = 0;
+
+      const client = createClient(() => {
+        reads += 1;
+        return reads === 1 ? firstSession : store.session;
+      });
+      store.session = otherSession();
+      const response = (await client.auth.v1.notes.list()) as DataListResponse;
+
+      expect(response.data[0]?.id).toBe("note-1");
+      expect(tokens).toEqual([
+        "access-token-1",
+        "other-access-token",
+        "access-token-2",
+      ]);
+      expect(usedRefreshTokens).toEqual(["other-refresh-token"]);
+    });
+
+    it("does not hand a waiting request the token it just had refused", async () => {
+      const { createClient, store, usedRefreshTokens } = setup(
+        Date.now() + 3_600_000,
+      );
+      const rejected = ["access-token-1", "other-access-token"];
+      const bookmarkTokens = rejectTokens("bookmarks", rejected, "bookmark-1");
+      const noteTokens = rejectTokens("notes", rejected, "note-1");
+      const firstSession = store.session;
+      const rereading = createGate();
+      const finishReread = createGate();
+      let reads = 0;
+
+      const client = createClient(async () => {
+        reads += 1;
+        if (reads === 1) return firstSession;
+        if (reads === 2) {
+          rereading.open();
+          await finishReread.opened;
+        }
+        return store.session;
+      });
+      store.session = otherSession();
+
+      // The old token is refused, so this request reads the newer session, slowly.
+      const olderRequest = client.auth.v1.bookmarks.list();
+      await rereading.opened;
+      // This one already uses the newer session, which is refused during that read.
+      const newerRequest = client.auth.v1.notes.list();
+      await vi.waitFor(() => {
+        expect(noteTokens).toEqual(["other-access-token"]);
+      });
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      finishReread.open();
+
+      const [older, newer] = (await Promise.all([
+        olderRequest,
+        newerRequest,
+      ])) as DataListResponse[];
+
+      expect(older?.data[0]?.id).toBe("bookmark-1");
+      expect(newer?.data[0]?.id).toBe("note-1");
+      expect(noteTokens).toEqual(["other-access-token", "access-token-2"]);
+      expect(bookmarkTokens.at(-1)).toBe("access-token-2");
+      expect(usedRefreshTokens).toEqual(["other-refresh-token"]);
     });
 
     it("does not restore a session that was cleared before the refresh", async () => {
