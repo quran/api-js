@@ -51,6 +51,8 @@ describe("SDK entrypoint types", () => {
         MushafWordSnapshotRecord,
         QuranCoreJuzSnapshotRecord,
         QuranCoreSnapshotRecord,
+        RelatedVersesMutationData,
+        RelatedVersesSnapshotRecord,
         QuranCoreVerseSnapshotRecord,
         QuranCoreWordSnapshotRecord,
         WordByWordTransliterationSnapshotRecord,
@@ -84,6 +86,36 @@ describe("SDK entrypoint types", () => {
       const transliterationResourceGroup: ContentSyncResourceGroup = "word_by_word_transliterations";
       const quranCoreResourceGroup: ContentSyncResourceGroup = "quran_core";
       const chapterInfoGroup: ContentSyncResourceGroup = "chapter_infos";
+      const relatedVersesGroup: ContentSyncResourceGroup = "related_verses";
+      const relatedVerses: RelatedVersesSnapshotRecord[] = [
+        {
+          recordType: "relation",
+          id: 41,
+          resourceId: 1,
+          slug: "parables",
+          names: { ar: "الأمثال", en: "Parables" },
+          updatedAt: "2026-12-14T16:49:24.347Z",
+        },
+        {
+          recordType: "related_verse_group",
+          id: 131,
+          resourceId: 1,
+          relationId: 41,
+          subRelationId: null,
+          verses: [{ verseKeyFrom: "16:75", verseKeyTo: "16:76", verseIdFrom: 1976, verseIdTo: 1977 }],
+          updatedAt: "2026-12-14T16:43:35.723Z",
+        },
+      ];
+      const readName = (record: RelatedVersesSnapshotRecord): string | undefined =>
+        record.recordType === "related_verse_group" ? undefined : record.names.en ?? record.names.ar;
+      const relatedVersesData: RelatedVersesMutationData = {
+        id: 41,
+        resourceId: 1,
+        slug: "parables",
+        // @ts-expect-error The Arabic name is always present.
+        names: { en: "Parables" },
+        updatedAt: "2026-12-14T16:49:24.347Z",
+      };
       const includedResource: ChapterInfoResource = { id: 90 };
       const edition: ChapterInfoResource = { ...includedResource, direction: null, languageCode: null };
       const chapterInfo: ChapterInfoSnapshotRecord = {
@@ -320,6 +352,10 @@ describe("SDK entrypoint types", () => {
       void mushafResourceGroup;
       void chapterResourceGroup;
       void chapterInfoGroup;
+      void relatedVersesGroup;
+      void relatedVerses;
+      void readName;
+      void relatedVersesData;
       void edition;
       void editionId;
       void html;

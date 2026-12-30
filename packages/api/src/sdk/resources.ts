@@ -15,6 +15,7 @@ import type {
   RecitationInfoResource,
   RecitationResource,
   RecitationStylesResource,
+  RelatedVersesSnapshotRecord,
   TafsirInfoResource,
   TafsirResource,
   TranslationInfoResource,
@@ -242,6 +243,12 @@ export class QuranResources {
     id: string | number,
     options?: ContentResourceSnapshotOptions,
   ): Promise<ContentResourceSnapshot<ChapterInfoSnapshotRecord>>;
+  /** Fetch every approved group of related verses from a source by source ID. */
+  findSnapshot(
+    resourceGroup: "related_verses",
+    id: string | number,
+    options?: ContentResourceSnapshotOptions,
+  ): Promise<ContentResourceSnapshot<RelatedVersesSnapshotRecord>>;
   /**
    * Fetch the current full snapshot for a syncable public content resource.
    * @param {ContentSyncResourceGroup} resourceGroup
@@ -274,6 +281,14 @@ export class QuranResources {
     id: string | number,
     options?: ContentResourceSnapshotIfModifiedOptions,
   ): Promise<ContentResourceSnapshotIfModifiedResult<ChapterInfoSnapshotRecord>>;
+  /** Fetch a source's related verses unless `ifNoneMatch` matches its ETag. */
+  findSnapshotIfModified(
+    resourceGroup: "related_verses",
+    id: string | number,
+    options?: ContentResourceSnapshotIfModifiedOptions,
+  ): Promise<
+    ContentResourceSnapshotIfModifiedResult<RelatedVersesSnapshotRecord>
+  >;
   /**
    * Fetch a snapshot only if it changed since the copy you hold, using its `ETag`.
    *

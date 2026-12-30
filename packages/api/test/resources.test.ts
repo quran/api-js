@@ -5,6 +5,8 @@ import type {
   ChapterInfoSnapshotRecord,
   MushafSnapshotRecord,
   QuranCoreSnapshotRecord,
+  RelatedVersesMutationData,
+  RelatedVersesSnapshotRecord,
   WordByWordTranslationSnapshotRecord,
   WordByWordTransliterationSnapshotRecord,
 } from "../src/types";
@@ -27,6 +29,22 @@ const chapterInfoRow = {
   short_text: null,
   source: null,
   updated_at: "2026-12-15T00:00:00Z",
+};
+
+const relatedVerseGroupRow = {
+  id: 131,
+  resource_id: 1,
+  relation_id: 41,
+  sub_relation_id: 131,
+  verses: [
+    {
+      verse_key_from: "16:75",
+      verse_key_to: "16:76",
+      verse_id_from: 1976,
+      verse_id_to: 1977,
+    },
+  ],
+  updated_at: "2026-12-14T16:43:35.723Z",
 };
 
 const expectCapturedUrl = (url: URL | null): URL => {
@@ -293,6 +311,55 @@ describe("Resources API", () => {
       });
     });
 
+    it("identifies related verses mutations by record type and string row ID", async () => {
+      server.use(
+        http.get(
+          "https://apis.quran.foundation/content/api/v4/resources/sync",
+          () =>
+            HttpResponse.json({
+              sync: {
+                sync_until_sequence: 45,
+                has_more: false,
+                next_page_url: null,
+                next_sync_token: "sync-token-45",
+                mutations: [
+                  {
+                    sequence: 45,
+                    type: "ROW_UPDATE",
+                    resource_group: "related_verses",
+                    resource_id: 1,
+                    resource_content_id: null,
+                    record_type: "related_verse_group",
+                    record_key: "131",
+                    source_record_id: 131,
+                    changed_at: relatedVerseGroupRow.updated_at,
+                    data: relatedVerseGroupRow,
+                    snapshot_url: null,
+                    unavailable_reason: null,
+                  },
+                ],
+              },
+            }),
+        ),
+      );
+
+      const { sync } =
+        await testClient.resources.sync<RelatedVersesMutationData>({
+          resources: "related_verses:1",
+          syncToken: "sync-token-44",
+        });
+      expect(sync.mutations[0]).toMatchObject({
+        resourceGroup: "related_verses",
+        resourceContentId: null,
+        recordType: "related_verse_group",
+        recordKey: "131",
+        data: {
+          relationId: 41,
+          verses: [{ verseIdFrom: 1976, verseIdTo: 1977 }],
+        },
+      });
+    });
+
     it("returns word transliteration mutation metadata and data", async () => {
       server.use(
         http.get(
@@ -451,6 +518,70 @@ describe("Resources API", () => {
         "90",
         { ifNoneMatch: 'W/"stale-etag"' },
       );
+      expectTypeOf(result.snapshot).toEqualTypeOf<typeof snapshot | null>();
+      expect(result.snapshot).toEqual(snapshot);
+    });
+
+    it("returns typed related verses with their source and names by language", async () => {
+      server.use(
+        http.get(
+          "https://apis.quran.foundation/content/api/v4/resources/snapshots/related_verses/1",
+          () =>
+            HttpResponse.json({
+              resource_group: "related_verses",
+              resource_id: 1,
+              resource_content_id: null,
+              schema_version: 1,
+              sync_sequence: 45,
+              source: { id: 1, name: "Subject index", url: null },
+              records: [
+                {
+                  record_type: "relation",
+                  id: 41,
+                  resource_id: 1,
+                  slug: "parables",
+                  names: { ar: "الأمثال", en: "Parables" },
+                  updated_at: "2026-12-14T16:49:24.347Z",
+                },
+                { record_type: "related_verse_group", ...relatedVerseGroupRow },
+              ],
+            }),
+        ),
+      );
+
+      const snapshot = await testClient.resources.findSnapshot(
+        "related_verses",
+        1,
+      );
+      expectTypeOf(snapshot.records).toEqualTypeOf<
+        RelatedVersesSnapshotRecord[]
+      >();
+      expect(snapshot.source).toEqual({
+        id: 1,
+        name: "Subject index",
+        url: null,
+      });
+      const [relation, group] = snapshot.records;
+      expect(relation?.recordType === "relation" && relation.names).toEqual({
+        ar: "الأمثال",
+        en: "Parables",
+      });
+      expect(
+        group?.recordType === "related_verse_group" && group.verses,
+      ).toEqual([
+        {
+          verseKeyFrom: "16:75",
+          verseKeyTo: "16:76",
+          verseIdFrom: 1976,
+          verseIdTo: 1977,
+        },
+      ]);
+
+      const result =
+        await testClient.content.v4.resources.findSnapshotIfModified(
+          "related_verses",
+          1,
+        );
       expectTypeOf(result.snapshot).toEqualTypeOf<typeof snapshot | null>();
       expect(result.snapshot).toEqual(snapshot);
     });

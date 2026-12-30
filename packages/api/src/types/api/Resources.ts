@@ -1,4 +1,5 @@
 import type { ApiParams } from "../BaseApiParams";
+import type { RelatedVerseRange, RelatedVerseSource } from "./RelatedVerse";
 import type { TranslatedName } from "./TranslatedName";
 
 export interface RecitationResource {
@@ -90,6 +91,7 @@ export type ContentSyncResourceGroup =
   | "mushafs"
   | "quran_core"
   | "recitations"
+  | "related_verses"
   | "tafsirs"
   | "translations"
   | "word_by_word_transliterations"
@@ -111,6 +113,64 @@ export type ChapterInfoSnapshotRecord = {
   source: string | null;
   updatedAt: string;
 };
+
+/**
+ * What a group of related verses shares, such as a topic. Records in a `related_verses` snapshot
+ * are ordered by `recordType` and then `id`. An `id` is unique only within its `recordType`.
+ *
+ * In a row mutation, `recordType` is on the mutation and not in `data`, so type the sync call with
+ * `RelatedVersesMutationData`.
+ */
+export type RelatedVerseRelationSnapshotRecord = {
+  recordType: "relation";
+  /** Row ID, sent as a string in the mutation's `recordKey`. */
+  id: number;
+  /** The source ID, equal to the snapshot's `source.id`. */
+  resourceId: number;
+  /** The ID as a string when the relation has no slug. */
+  slug: string;
+  /** Name by language ISO code. A language without a translation has no key. */
+  names: { ar: string } & Partial<Record<string, string>>;
+  updatedAt: string;
+};
+
+/** A heading of a relation in a `related_verses` snapshot. */
+export type RelatedVerseSubRelationSnapshotRecord = Omit<
+  RelatedVerseRelationSnapshotRecord,
+  "recordType"
+> & {
+  recordType: "sub_relation";
+  relationId: number;
+};
+
+/**
+ * One approved group in a `related_verses` snapshot. Every verse of a group is related to every
+ * other verse of it.
+ */
+export type RelatedVerseGroupSnapshotRecord = {
+  recordType: "related_verse_group";
+  /** Row ID, sent as a string in the mutation's `recordKey`. */
+  id: number;
+  /** The source ID, equal to the snapshot's `source.id`. */
+  resourceId: number;
+  relationId: number;
+  /** `null` when the group has no sub relation. */
+  subRelationId: number | null;
+  /** Consecutive verses of a chapter are merged. A single verse has the same start and end. */
+  verses: Omit<RelatedVerseRange, "chapterNameFrom" | "chapterNameTo">[];
+  updatedAt: string;
+};
+
+export type RelatedVersesSnapshotRecord =
+  | RelatedVerseRelationSnapshotRecord
+  | RelatedVerseSubRelationSnapshotRecord
+  | RelatedVerseGroupSnapshotRecord;
+
+/** The `data` of a `related_verses` row mutation: a snapshot record without its `recordType`. */
+export type RelatedVersesMutationData =
+  | Omit<RelatedVerseRelationSnapshotRecord, "recordType">
+  | Omit<RelatedVerseSubRelationSnapshotRecord, "recordType">
+  | Omit<RelatedVerseGroupSnapshotRecord, "recordType">;
 
 export interface ChapterAudioFileSnapshotRecord
   extends Record<string, unknown> {
@@ -486,5 +546,7 @@ export interface ContentResourceSnapshot<
   resourceContentId: number | null;
   schemaVersion: number;
   syncSequence: number;
+  /** The book or source to credit. Present only for the `related_verses` group. */
+  source?: RelatedVerseSource;
   records: TRecord[];
 }
