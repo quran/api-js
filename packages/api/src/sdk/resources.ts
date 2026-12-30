@@ -11,6 +11,7 @@ import type {
   ContentSyncResourceGroup,
   ContentSyncResponse,
   LanguageResource,
+  MutashabihatGroupSnapshotRecord,
   QuranFetchClient,
   RecitationInfoResource,
   RecitationResource,
@@ -243,6 +244,12 @@ export class QuranResources {
     id: string | number,
     options?: ContentResourceSnapshotOptions,
   ): Promise<ContentResourceSnapshot<ChapterInfoSnapshotRecord>>;
+  /** Fetch every phrase that two or more verses share, for the whole Quran. The ID is always 1. */
+  findSnapshot(
+    resourceGroup: "mutashabihat",
+    id: string | number,
+    options?: ContentResourceSnapshotOptions,
+  ): Promise<ContentResourceSnapshot<MutashabihatGroupSnapshotRecord>>;
   /** Fetch every approved group of related verses from a source by source ID. */
   findSnapshot(
     resourceGroup: "related_verses",
@@ -281,6 +288,14 @@ export class QuranResources {
     id: string | number,
     options?: ContentResourceSnapshotIfModifiedOptions,
   ): Promise<ContentResourceSnapshotIfModifiedResult<ChapterInfoSnapshotRecord>>;
+  /** Fetch the phrases that verses share unless `ifNoneMatch` matches their ETag. */
+  findSnapshotIfModified(
+    resourceGroup: "mutashabihat",
+    id: string | number,
+    options?: ContentResourceSnapshotIfModifiedOptions,
+  ): Promise<
+    ContentResourceSnapshotIfModifiedResult<MutashabihatGroupSnapshotRecord>
+  >;
   /** Fetch a source's related verses unless `ifNoneMatch` matches its ETag. */
   findSnapshotIfModified(
     resourceGroup: "related_verses",

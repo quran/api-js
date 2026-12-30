@@ -499,6 +499,30 @@ Both snapshot methods infer `RelatedVersesSnapshotRecord`: a `relation`, a
 use `client.resources.sync<RelatedVersesMutationData>()`: `recordType` is then on
 the mutation, not in `data`.
 
+Use `mutashabihat` to keep the phrases that are word for word the same in two or
+more verses offline, for example to help people who memorise the Quran. This is
+similar wording between verses, not the "mutashabihat" that verse 3:7 speaks of.
+There is one resource for the whole Quran, with the ID `1`.
+
+```ts
+const similar = await client.resources.findSnapshot("mutashabihat", 1);
+const phrases = similar.records.filter(
+  (group) =>
+    group.kind === "same_wording" &&
+    group.level < 3 &&
+    group.members.some((member) => member.verseKey === "2:3"),
+);
+```
+
+Both snapshot methods infer `MutashabihatGroupSnapshotRecord`. `level` is 1 for a
+phrase in 2 to 5 verses, 2 for 6 to 20 and 3 for more than 20; the most common
+phrases tell a reader the least, so the example leaves out level 3. There is no
+Quran text in the records: `wordFrom` and `wordTo` are positions in your own copy of
+the words, `position` in `quran_core:1`, both included. Skip a `kind` that you do not
+know. For incremental changes, use
+`client.resources.sync<MutashabihatMutationData>()`: `recordType` is then on the
+mutation, not in `data`.
+
 Chapter-recitation snapshots contain chapter audio files and their associated
 verse and word timing segments. Segment timestamps and tuple boundaries are
 milliseconds from the start of the chapter file; each tuple is

@@ -1,4 +1,5 @@
 import type { ApiParams } from "../BaseApiParams";
+import type { VerseKey } from "../common/verse-key";
 import type { RelatedVerseRange, RelatedVerseSource } from "./RelatedVerse";
 import type { TranslatedName } from "./TranslatedName";
 
@@ -89,6 +90,7 @@ export type ContentSyncResourceGroup =
   | "chapter_infos"
   | "chapter_recitations"
   | "mushafs"
+  | "mutashabihat"
   | "quran_core"
   | "recitations"
   | "related_verses"
@@ -171,6 +173,68 @@ export type RelatedVersesMutationData =
   | Omit<RelatedVerseRelationSnapshotRecord, "recordType">
   | Omit<RelatedVerseSubRelationSnapshotRecord, "recordType">
   | Omit<RelatedVerseGroupSnapshotRecord, "recordType">;
+
+/** `same_wording` for now. More kinds can follow, so skip a phrase of a kind you do not know. */
+export type MutashabihatKind = "same_wording" | (string & Record<never, never>);
+
+/**
+ * Word positions in a verse, both ends included. They count from 1 and are the `position` of the
+ * `word` records in `quran_core`. The end-of-verse mark is never part of a range.
+ */
+export type MutashabihatWordRange = {
+  wordFrom: number;
+  wordTo: number;
+};
+
+/** A verse that has the phrase. */
+export type MutashabihatSnapshotMember = {
+  verseId: number;
+  verseKey: VerseKey;
+  /** Every place of the phrase in this verse. */
+  phraseRanges: MutashabihatWordRange[];
+};
+
+/**
+ * A phrase that is word for word the same in two or more verses, with all of its verses. This is
+ * similar wording between verses, not the "mutashabihat" that verse 3:7 speaks of.
+ *
+ * A `mutashabihat` snapshot holds these records for the whole Quran, ordered by `id`. It has no
+ * Quran text: take the words from your own copy, by position.
+ *
+ * In a row mutation, `recordType` is on the mutation and not in `data`, so type the sync call with
+ * `MutashabihatMutationData`.
+ */
+export type MutashabihatGroupSnapshotRecord = {
+  recordType: "mutashabihat_group";
+  /** Row ID, sent as a string in the mutation's `recordKey`. */
+  id: number;
+  /** Always `1`: one resource covers the whole Quran. */
+  resourceId: number;
+  kind: MutashabihatKind;
+  /** The place whose words to show as the phrase. It is also in `members`. */
+  phrase: { verseId: number; verseKey: VerseKey } & MutashabihatWordRange;
+  /** `true` when the first word has a leading "and" or "so" in some of the verses only. */
+  firstWordVaries: boolean;
+  /** How common the phrase is: 1 for 2 to 5 verses, 2 for 6 to 20, 3 for more than 20. */
+  level: 1 | 2 | 3;
+  /** Number of verses that have the phrase, equal to the length of `members`. */
+  verseCount: number;
+  /** Number of times the phrase occurs in all of these verses together. */
+  occurrenceCount: number;
+  /** Number of authors who list the phrase. */
+  sourceCount: number;
+  /** Names of the books that list the phrase. */
+  books: string[];
+  /** Every verse that has the phrase, ordered by `verseId`. */
+  members: MutashabihatSnapshotMember[];
+  updatedAt: string;
+};
+
+/** The `data` of a `mutashabihat` row mutation: a snapshot record without its `recordType`. */
+export type MutashabihatMutationData = Omit<
+  MutashabihatGroupSnapshotRecord,
+  "recordType"
+>;
 
 export interface ChapterAudioFileSnapshotRecord
   extends Record<string, unknown> {
