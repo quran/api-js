@@ -244,7 +244,7 @@ export class QuranResources {
     id: string | number,
     options?: ContentResourceSnapshotOptions,
   ): Promise<ContentResourceSnapshot<ChapterInfoSnapshotRecord>>;
-  /** Fetch every phrase that two or more verses share, for the whole Quran. The ID is always 1. */
+  /** Fetch the phrases that two or more verses share, for the whole Quran. The ID is always 1. */
   findSnapshot(
     resourceGroup: "mutashabihat",
     id: string | number,

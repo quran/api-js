@@ -221,9 +221,9 @@ export type MutashabihatGroupSnapshotRecord = {
   verseCount: number;
   /** Number of times the phrase occurs in all of these verses together. */
   occurrenceCount: number;
-  /** Number of authors who list the phrase. */
+  /** Number of authors who list the phrase. `0` when no book lists it. */
   sourceCount: number;
-  /** Names of the books that list the phrase. */
+  /** Names of the books that list the phrase. Can be empty. */
   books: string[];
   /** Every verse that has the phrase, ordered by `verseId`. */
   members: MutashabihatSnapshotMember[];
