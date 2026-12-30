@@ -1,5 +1,11 @@
 # @quranjs/api
 
+## 4.8.0
+
+### Minor Changes
+
+- e3173ca: Add `mutashabihat`, the phrases that are word for word the same in two or more verses, to Content Sync. `findSnapshot()` and `findSnapshotIfModified()` infer `MutashabihatGroupSnapshotRecord`, and `MutashabihatMutationData` types the `data` of a row mutation.
+
 ## 4.7.0
 
 ### Minor Changes
