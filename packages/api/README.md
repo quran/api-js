@@ -476,6 +476,29 @@ Snapshot rows have no `recordType`. For incremental changes, use
 saved token. Row mutations have `recordType: "chapter_info"` and a `recordKey`
 equal to the row's `id` as a string, not its `chapterId`.
 
+Use `related_verses` to keep related verses offline. The resource ID is a source
+ID, from `sources` in `client.relatedVerses.findAllRelations()`; `related_verses:*`
+follows every source.
+
+```ts
+const related = await client.resources.findSnapshot("related_verses", 1);
+const verseId = 1976; // 16:75
+const groups = related.records.filter(
+  (record) =>
+    record.recordType === "related_verse_group" &&
+    record.verses.some(
+      (range) => range.verseIdFrom <= verseId && verseId <= range.verseIdTo,
+    ),
+);
+```
+
+Both snapshot methods infer `RelatedVersesSnapshotRecord`: a `relation`, a
+`sub_relation` or a `related_verse_group`. An `id` is unique only within its
+`recordType`. `names` holds one name per language, by ISO code, and always has
+`ar`. Credit `related.source` where you show the groups. For incremental changes,
+use `client.resources.sync<RelatedVersesMutationData>()`: `recordType` is then on
+the mutation, not in `data`.
+
 Chapter-recitation snapshots contain chapter audio files and their associated
 verse and word timing segments. Segment timestamps and tuple boundaries are
 milliseconds from the start of the chapter file; each tuple is
