@@ -49,6 +49,9 @@ describe("SDK entrypoint types", () => {
         MushafPageSnapshotRecord,
         MushafSnapshotRecord,
         MushafWordSnapshotRecord,
+        MutashabihatGroupSnapshotRecord,
+        MutashabihatKind,
+        MutashabihatMutationData,
         QuranCoreJuzSnapshotRecord,
         QuranCoreSnapshotRecord,
         RelatedVersesMutationData,
@@ -116,6 +119,29 @@ describe("SDK entrypoint types", () => {
         names: { en: "Parables" },
         updatedAt: "2026-12-14T16:49:24.347Z",
       };
+      const mutashabihatGroup: ContentSyncResourceGroup = "mutashabihat";
+      const mutashabihat: MutashabihatGroupSnapshotRecord = {
+        recordType: "mutashabihat_group",
+        id: 2883,
+        resourceId: 1,
+        kind: "same_wording",
+        phrase: { verseId: 1163, verseKey: "8:3", wordFrom: 2, wordTo: 6 },
+        firstWordVaries: true,
+        level: 1,
+        verseCount: 2,
+        occurrenceCount: 2,
+        sourceCount: 2,
+        books: ["Zawawi", "al-Ashri"],
+        members: [
+          { verseId: 10, verseKey: "2:3", phraseRanges: [{ wordFrom: 4, wordTo: 8 }] },
+          { verseId: 1163, verseKey: "8:3", phraseRanges: [{ wordFrom: 2, wordTo: 6 }] },
+        ],
+        updatedAt: "2026-12-30T16:00:15.201Z",
+      };
+      // A kind that is added later still type checks.
+      const laterKind: MutashabihatKind = "similar_wording";
+      const { recordType: _recordType, ...mutashabihatRow } = mutashabihat;
+      const mutashabihatData: MutashabihatMutationData = mutashabihatRow;
       const includedResource: ChapterInfoResource = { id: 90 };
       const edition: ChapterInfoResource = { ...includedResource, direction: null, languageCode: null };
       const chapterInfo: ChapterInfoSnapshotRecord = {
@@ -356,6 +382,9 @@ describe("SDK entrypoint types", () => {
       void relatedVerses;
       void readName;
       void relatedVersesData;
+      void mutashabihatGroup;
+      void laterKind;
+      void mutashabihatData;
       void edition;
       void editionId;
       void html;
