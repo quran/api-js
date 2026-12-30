@@ -1,5 +1,11 @@
 # @quranjs/api
 
+## 4.7.0
+
+### Minor Changes
+
+- 7e4064e: Add `related_verses` to Content Sync. `findSnapshot()` and `findSnapshotIfModified()` infer `RelatedVersesSnapshotRecord` for related verses, a snapshot has an optional `source` to credit, and `RelatedVersesMutationData` types the `data` of a row mutation.
+
 ## 4.6.3
 
 ### Patch Changes
