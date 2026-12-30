@@ -598,6 +598,11 @@
           "method": "post",
           "path": "/v1/posts"
         },
+        "postsControllerRepublish": {
+          "auth": "user",
+          "method": "post",
+          "path": "/v1/posts/{id}/republish"
+        },
         "postsControllerReportAbuse": {
           "auth": "user",
           "method": "post",

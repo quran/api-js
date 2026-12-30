@@ -693,8 +693,8 @@ describe("catalog scope metadata", () => {
     const operations = contentOperations.filter(
       ([, operation]) => !isQiraat(operation.path),
     );
-    // 95 sheet-derived operations plus the 16 owner-assigned supplemental routes.
-    expect(operations).toHaveLength(111);
+    // 95 sheet-derived operations plus the 19 owner-assigned supplemental routes.
+    expect(operations).toHaveLength(114);
 
     for (const [name, operation] of operations) {
       expect(operation.scopes, `${name} has no scope metadata`).toBeDefined();

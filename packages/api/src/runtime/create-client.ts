@@ -32,6 +32,7 @@ import { QuranChapters } from "@/sdk/chapters";
 import { QuranFetcher } from "@/sdk/fetcher";
 import { QuranHadithReferences } from "@/sdk/hadith-references";
 import { QuranJuzs } from "@/sdk/juzs";
+import { QuranMutashabihat } from "@/sdk/mutashabihat";
 import { QuranQiraat } from "@/sdk/qiraat";
 import { QuranRelatedVerses } from "@/sdk/related-verses";
 import { QuranResources } from "@/sdk/resources";
@@ -370,6 +371,7 @@ const createContentFacade = (
   juzs: QuranJuzs,
   audio: QuranAudio,
   hadithReferences: QuranHadithReferences,
+  mutashabihat: QuranMutashabihat,
   qiraat: QuranQiraat,
   relatedVerses: QuranRelatedVerses,
   resources: QuranResources,
@@ -420,6 +422,15 @@ const createContentFacade = (
     },
     juzs: {
       list: (query?: ApiParams) => juzs.findAll(query),
+    },
+    mutashabihat: {
+      byKey: (key: VerseKey, query?: ApiParams) =>
+        mutashabihat.findByKey(key, query),
+      groups: {
+        get: (id: number, query?: ApiParams) =>
+          mutashabihat.findGroupById(id, query),
+        list: (query?: ApiParams) => mutashabihat.findAllGroups(query),
+      },
     },
     qiraat: {
       junctures: {
@@ -547,6 +558,7 @@ export const createRuntimeClient = (
   const juzs = new QuranJuzs(fetcher);
   const audio = new QuranAudio(fetcher);
   const hadithReferences = new QuranHadithReferences(fetcher);
+  const mutashabihat = new QuranMutashabihat(fetcher);
   const qiraat = new QuranQiraat(fetcher);
   const relatedVerses = new QuranRelatedVerses(fetcher);
   const resources = new QuranResources(fetcher);
@@ -580,6 +592,7 @@ export const createRuntimeClient = (
     juzs,
     audio,
     hadithReferences,
+    mutashabihat,
     qiraat,
     relatedVerses,
     resources,
@@ -622,6 +635,7 @@ export const createRuntimeClient = (
     getUserSession: () => fetcher.getUserSession(),
     hadithReferences,
     juzs,
+    mutashabihat,
     oauth2: {
       ...oauth2V1,
       v1: oauth2V1,
