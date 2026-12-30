@@ -517,11 +517,12 @@ const phrases = similar.records.filter(
 Both snapshot methods infer `MutashabihatGroupSnapshotRecord`. `level` is 1 for a
 phrase in 2 to 5 verses, 2 for 6 to 20 and 3 for more than 20; the most common
 phrases tell a reader the least, so the example leaves out level 3. There is no
-Quran text in the records: `wordFrom` and `wordTo` are positions in your own copy of
-the words, `position` in `quran_core:1`, both included. Skip a `kind` that you do not
-know. For incremental changes, use
-`client.resources.sync<MutashabihatMutationData>()`: `recordType` is then on the
-mutation, not in `data`.
+Quran text in the records: `wordFrom` and `wordTo` are the `position` of the `word`
+records in `quran_core:1`, both included. Text split on spaces gives other positions.
+The vowel at the end of a word and the spelling can differ between verses, so show
+each verse's own words, from its `phraseRanges`. Skip a `kind` that you do not know.
+For incremental changes, use `client.resources.sync<MutashabihatMutationData>()`:
+`recordType` is then on the mutation, not in `data`.
 
 Chapter-recitation snapshots contain chapter audio files and their associated
 verse and word timing segments. Segment timestamps and tuple boundaries are

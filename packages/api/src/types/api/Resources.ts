@@ -179,7 +179,8 @@ export type MutashabihatKind = "same_wording" | (string & Record<never, never>);
 
 /**
  * Word positions in a verse, both ends included. They count from 1 and are the `position` of the
- * `word` records in `quran_core`. The end-of-verse mark is never part of a range.
+ * `word` records in `quran_core`. Text split on spaces gives other positions. The end-of-verse mark
+ * is never part of a range.
  */
 export type MutashabihatWordRange = {
   wordFrom: number;
@@ -199,7 +200,8 @@ export type MutashabihatSnapshotMember = {
  * similar wording between verses, not the "mutashabihat" that verse 3:7 speaks of.
  *
  * A `mutashabihat` snapshot holds these records for the whole Quran, ordered by `id`. It has no
- * Quran text: take the words from your own copy, by position.
+ * Quran text: take the words from `quran_core`, by position. The vowel at the end of a word and the
+ * spelling can differ between verses, so show each verse's own words, from its `phraseRanges`.
  *
  * In a row mutation, `recordType` is on the mutation and not in `data`, so type the sync call with
  * `MutashabihatMutationData`.
