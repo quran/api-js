@@ -374,6 +374,7 @@ export const createPublicRuntimeClient = (config: PublicClientConfig) => {
     getUserSession: () => fetcher.getUserSession(),
     hadithReferences: serverOnlyGuard,
     juzs: serverOnlyGuard,
+    mutashabihat: serverOnlyGuard,
     oauth2: {
       ...oauth2V1,
       v1: oauth2V1,

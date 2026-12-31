@@ -191,6 +191,33 @@ const group = await client.relatedVerses.findSubRelationById(
 // Also available as client.content.v4.relatedVerses.byKey(), .relations.list(), etc.
 ```
 
+### Mutashabihat
+
+The mutashabihat endpoints return phrases that are word for word the same in two or more verses,
+which are easy to mix up when memorising the Quran. This is similar wording between verses, not
+the "mutashabihat" that verse 3:7 speaks of. They use the Quran content scope
+(`content.quran.read` in granular mode) and are available only from the server entrypoint.
+
+```typescript
+const { groups } = await client.mutashabihat.findByKey("2:3", {
+  fields: { textUthmani: true },
+});
+const page = await client.mutashabihat.findAllGroups({
+  chapterNumber: 2,
+  levels: [1],
+  perPage: 50,
+});
+const { group } = await client.mutashabihat.findGroupById(2883);
+
+// Also available as client.content.v4.mutashabihat.byKey(), .groups.list() and .groups.get().
+```
+
+`level` tells how common a phrase is: 1 for 2 to 5 verses, 2 for 6 to 20, and 3 for more than 20.
+The lists leave out level 3 unless `levels` has it, and show at most 20 verses of a phrase, so
+compare `verseCount` with `members.length` and call `findGroupById` for the rest. The vowel at the
+end of a word and the spelling can differ between verses: show each verse's own words, from its
+`phraseRanges`.
+
 ### Sign-in callback
 
 After the user signs in with Quran ID, read the callback with
@@ -390,6 +417,7 @@ areas you call need:
 | ---------------------------- | ----------------------------------- |
 | `chapters`, `verses`, `juzs` | `content.quran.read`                |
 | `relatedVerses`              | `content.quran.read`                |
+| `mutashabihat`               | `content.quran.read`                |
 | `audio`                      | `content.audio.read`                |
 | `answers`                    | `content.answers.read`              |
 | `hadithReferences`           | `content.hadith.read`               |

@@ -18,6 +18,13 @@ const representativeOperations = [
   [
     "content",
     "v4",
+    "listMutashabihatByKey",
+    "get",
+    "/mutashabihat/by_key/{verse_key}",
+  ],
+  [
+    "content",
+    "v4",
     "getRelatedVerseSubRelation",
     "get",
     "/related_verses/relations/{id}/{sub_relation_id}",

@@ -142,6 +142,16 @@ const publicCalls: Array<
     "content.hadith.read",
   ],
   [
+    "mutashabihat.findByKey",
+    (c) => c.mutashabihat.findByKey("2:3"),
+    "content.quran.read",
+  ],
+  [
+    "mutashabihat.findGroupById",
+    (c) => c.mutashabihat.findGroupById(2883),
+    "content.quran.read",
+  ],
+  [
     "relatedVerses.findByKey",
     (c) => c.relatedVerses.findByKey("5:90"),
     "content.quran.read",
