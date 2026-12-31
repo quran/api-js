@@ -731,6 +731,59 @@ describe("Resources API", () => {
       expect(result.snapshot).toEqual(snapshot);
     });
 
+    it("returns typed pairs of similar wording with their differences", async () => {
+      server.use(
+        http.get(
+          "https://apis.quran.foundation/content/api/v4/resources/snapshots/similar_wording/1",
+          () =>
+            HttpResponse.json({
+              resource_group: "similar_wording",
+              resource_id: 1,
+              resource_content_id: null,
+              schema_version: 1,
+              sync_sequence: 47,
+              records: [
+                {
+                  record_type: "mutashabihat_group",
+                  ...mutashabihatGroupRow,
+                  kind: "similar_wording",
+                  differences: [
+                    {
+                      kind: "added_or_missing",
+                      words: [
+                        { verse_id: 10, verse_key: "2:3", positions: [5, 7] },
+                        { verse_id: 1163, verse_key: "8:3", positions: [] },
+                      ],
+                    },
+                  ],
+                },
+              ],
+            }),
+        ),
+      );
+
+      const snapshot = await testClient.resources.findSnapshot(
+        "similar_wording",
+        1,
+      );
+      expectTypeOf(snapshot.records).toEqualTypeOf<
+        MutashabihatGroupSnapshotRecord[]
+      >();
+      expect(snapshot.records[0]).toMatchObject({
+        recordType: "mutashabihat_group",
+        kind: "similar_wording",
+        differences: [
+          {
+            kind: "added_or_missing",
+            words: [
+              { verseId: 10, verseKey: "2:3", positions: [5, 7] },
+              { verseId: 1163, verseKey: "8:3", positions: [] },
+            ],
+          },
+        ],
+      });
+    });
+
     it("returns typed Quran core records without Mushaf-specific pages", async () => {
       let requestUrl: URL | null = null;
       server.use(

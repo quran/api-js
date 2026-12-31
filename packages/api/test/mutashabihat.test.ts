@@ -56,6 +56,51 @@ describe("Mutashabihat API", () => {
     expect(response.pagination).toMatchObject({ currentPage: 2, perPage: 5 });
   });
 
+  it("should return similar wording only when it is asked for", async () => {
+    const byDefault = await testClient.mutashabihat.findByKey("7:122");
+    expect(byDefault.groups.map(({ kind }) => kind)).toEqual(["same_wording"]);
+    expect(byDefault.groups[0]).not.toHaveProperty("differences");
+
+    const { groups } = await testClient.mutashabihat.findByKey("7:122", {
+      kinds: ["similar_wording"],
+      fields: { textUthmani: true },
+    });
+    expect(groups).toHaveLength(1);
+    expect(groups[0]).toMatchObject({
+      kind: "similar_wording",
+      phrase: { verseKey: "7:122", wordFrom: 1, wordTo: 3 },
+      members: [
+        { verseKey: "7:122", phraseRanges: [{ wordFrom: 1, wordTo: 3 }] },
+        { verseKey: "20:70", phraseRanges: [{ wordFrom: 6, wordTo: 8 }] },
+      ],
+    });
+    expect(groups[0]?.differences?.[1]).toEqual({
+      kind: "order",
+      words: [
+        {
+          verseId: 1076,
+          verseKey: "7:122",
+          positions: [2],
+          textUthmani: "مُوسَىٰ",
+        },
+        {
+          verseId: 2418,
+          verseKey: "20:70",
+          positions: [8],
+          textUthmani: "وَمُوسَىٰ",
+        },
+      ],
+    });
+
+    const both = await testClient.mutashabihat.findAllGroups({
+      kinds: ["same_wording", "similar_wording"],
+    });
+    expect(both.groups.map(({ kind }) => kind)).toEqual([
+      "same_wording",
+      "similar_wording",
+    ]);
+  });
+
   it("should return the texts and words that are asked for", async () => {
     const { group } = await testClient.mutashabihat.findGroupById(12, {
       fields: { textUthmani: true },
@@ -91,6 +136,7 @@ describe("Mutashabihat API", () => {
       juzNumber: 1,
       pageNumber: 3,
       mushaf: 5,
+      kinds: ["same_wording", "similar_wording"],
       levels: [1, 3],
       minSourceCount: 2,
       fields: { textUthmani: true, textQpcHafs: false },
@@ -114,6 +160,7 @@ describe("Mutashabihat API", () => {
       juz_number: "1",
       page_number: "3",
       mushaf: "5",
+      kinds: "same_wording,similar_wording",
       levels: "1,3",
       min_source_count: "2",
       fields: "text_uthmani",

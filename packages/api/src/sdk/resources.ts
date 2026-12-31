@@ -244,9 +244,12 @@ export class QuranResources {
     id: string | number,
     options?: ContentResourceSnapshotOptions,
   ): Promise<ContentResourceSnapshot<ChapterInfoSnapshotRecord>>;
-  /** Fetch the phrases that two or more verses share, for the whole Quran. The ID is always 1. */
+  /**
+   * Fetch the phrases that two or more verses share (`mutashabihat`), or the pairs of verses with
+   * almost the same words (`similar_wording`), for the whole Quran. The ID is always 1.
+   */
   findSnapshot(
-    resourceGroup: "mutashabihat",
+    resourceGroup: "mutashabihat" | "similar_wording",
     id: string | number,
     options?: ContentResourceSnapshotOptions,
   ): Promise<ContentResourceSnapshot<MutashabihatGroupSnapshotRecord>>;
@@ -287,10 +290,12 @@ export class QuranResources {
     resourceGroup: "chapter_infos",
     id: string | number,
     options?: ContentResourceSnapshotIfModifiedOptions,
-  ): Promise<ContentResourceSnapshotIfModifiedResult<ChapterInfoSnapshotRecord>>;
-  /** Fetch the phrases that verses share unless `ifNoneMatch` matches their ETag. */
+  ): Promise<
+    ContentResourceSnapshotIfModifiedResult<ChapterInfoSnapshotRecord>
+  >;
+  /** Fetch the phrases or pairs that verses share unless `ifNoneMatch` matches their ETag. */
   findSnapshotIfModified(
-    resourceGroup: "mutashabihat",
+    resourceGroup: "mutashabihat" | "similar_wording",
     id: string | number,
     options?: ContentResourceSnapshotIfModifiedOptions,
   ): Promise<
