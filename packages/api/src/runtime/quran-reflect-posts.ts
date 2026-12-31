@@ -4,11 +4,18 @@ import type {
   OperationRequest,
   QuranReflectPost,
   QuranReflectPostMutationResponse,
+  QuranReflectReactionResult,
   UpdateQuranReflectPostPayload,
 } from "@/types";
 
 type RawOperation = (request?: OperationRequest) => Promise<unknown>;
 type GeneratedGroup = Record<string, RawOperation>;
+
+export type QuranReflectRawOperations = GeneratedGroup & {
+  postsControllerSetReaction: (
+    request?: OperationRequest,
+  ) => Promise<QuranReflectReactionResult>;
+};
 
 export type QuranReflectPostCreateOperationRequest = Omit<
   OperationRequest,

@@ -2,6 +2,11 @@ import type { PublicClientConfig } from "@/types";
 
 import { createPublicRuntimeClient } from "./runtime/create-public-client";
 
+export type {
+  QuranReflectReactionCount,
+  QuranReflectReactionResult,
+  QuranReflectReactionType,
+} from "@/types";
 export { createAppStateReconciler } from "./runtime/app-state-reconciler";
 export {
   AppStateProtocolError,

@@ -42,6 +42,18 @@ describe("QuranReflect post type surface", () => {
       import { createPublicClient } from "@quranjs/api/public";
       import { createServerClient } from "@quranjs/api/server";
 
+      import type { QuranReflectReactionType } from "@quranjs/api/public";
+      import type { QuranReflectReactionResult } from "@quranjs/api/server";
+      const chosen: QuranReflectReactionType = "reaction1";
+      const post: QuranReflectPost = {
+        id: 42, reactionsCount: 1, likesCount: 1, isLiked: true, myReaction: chosen,
+        reactions: [{ reactionType: chosen, count: 1 }],
+      };
+      const result: QuranReflectReactionResult = {
+        action: "removed", previousReactionType: chosen, reactionType: null, reactionsCount: 0,
+      };
+      void [post, result];
+
       const payload: CreateQuranReflectPostPayload = {
         body: "Reflection text",
         draft: false,
@@ -70,6 +82,12 @@ describe("QuranReflect post type surface", () => {
         body: "Updated reflection",
       });
       void serverClient.quranReflect.v1.posts.get(123);
+      const selection = { path: { id: 42 }, body: { reactionType: chosen } };
+      const serverResult: Promise<QuranReflectReactionResult> =
+        serverClient.quranReflect.v1.raw.postsControllerSetReaction(selection);
+      const publicResult: Promise<QuranReflectReactionResult> =
+        publicClient.quranReflect.v1.raw.postsControllerSetReaction(selection);
+      void [serverResult, publicResult];
 
       const sourceApp: QuranReflectPostSourceApp = {
         name: "Example Partner App",
