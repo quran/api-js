@@ -223,6 +223,7 @@ const createQuranReflectFacade = (
     posts: createQuranReflectPostsFacade(
       generatedGroups.posts ?? {},
       createUserServiceRequest(fetcher, "quranReflect"),
+      raw["postsControllerSetReaction"],
     ),
     raw: raw as QuranReflectRawOperations,
     rooms: generatedGroups.rooms ?? {},

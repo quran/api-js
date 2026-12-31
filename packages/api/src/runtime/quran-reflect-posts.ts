@@ -4,6 +4,7 @@ import type {
   OperationRequest,
   QuranReflectPost,
   QuranReflectPostMutationResponse,
+  QuranReflectPostReactorsResponse,
   QuranReflectReactionResult,
   UpdateQuranReflectPostPayload,
 } from "@/types";
@@ -72,9 +73,22 @@ type GetQuranReflectPost = {
   (request?: OperationRequest): Promise<unknown>;
 };
 
+type GetQuranReflectPostReactors = {
+  (
+    id: string | number,
+    query?: ApiParams,
+  ): Promise<QuranReflectPostReactorsResponse>;
+  (
+    request: QuranReflectPostGetOperationRequest,
+  ): Promise<QuranReflectPostReactorsResponse>;
+  (request?: OperationRequest): Promise<unknown>;
+};
+
 export type QuranReflectPostsFacade = GeneratedGroup & {
   create: CreateQuranReflectPost;
   get: GetQuranReflectPost;
+  /** List the people who reacted to a post, one page at a time. */
+  getReactors: GetQuranReflectPostReactors;
   update: UpdateQuranReflectPost;
 };
 
@@ -101,6 +115,7 @@ export const createQuranReflectPostsFacade = (
     path: string,
     operationRequest?: OperationRequest,
   ) => Promise<unknown>,
+  setReaction?: RawOperation,
 ): QuranReflectPostsFacade => {
   const create: CreateQuranReflectPost = ((
     payloadOrRequest:
@@ -154,10 +169,28 @@ export const createQuranReflectPostsFacade = (
     >;
   }) as GetQuranReflectPost;
 
+  // Written by hand: the pinned catalogs do not list this route yet, and generated operations
+  // have no typed result.
+  const getReactors: GetQuranReflectPostReactors = ((
+    idOrRequest: string | number | QuranReflectPostGetOperationRequest,
+    query?: ApiParams,
+  ) => {
+    const operationRequest =
+      typeof idOrRequest === "string" || typeof idOrRequest === "number"
+        ? { path: { id: idOrRequest }, query }
+        : idOrRequest;
+
+    return request("GET", "/v1/posts/{id}/reactions", operationRequest);
+  }) as GetQuranReflectPostReactors;
+
   return {
     ...generatedPosts,
     create,
     get,
+    getReactors,
+    // Generated names come from the path, so a documented GET on this path would take the name
+    // `reactions` and turn "set a reaction" into "list who reacted". Keep it on the POST.
+    ...(setReaction && { reactions: setReaction }),
     update,
   };
 };
