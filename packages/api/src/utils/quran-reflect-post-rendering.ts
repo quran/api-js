@@ -45,7 +45,9 @@ const LIST_TAGS: Record<QuranReflectPostListType, string> = {
 // Combining marks (\p{M}) and the zero-width joiners belong to the word: Arabic
 // harakat, Urdu and Persian marks and the vowel signs of Indic scripts are not
 // letters, and a tag would otherwise end at the first one (#القُرآن -> #الق).
-const HASHTAG_PATTERN = /(^|\s)#((?:[\p{L}\p{N}_-]|\p{M}|\u200c|\u200d)+)/gu;
+// Marks alone are not a tag: the emoji "#️⃣" is "#" followed by two of them.
+const HASHTAG_PATTERN =
+  /(^|\s)#((?:\p{M}|\u200c|\u200d)*[\p{L}\p{N}_-](?:[\p{L}\p{N}_-]|\p{M}|\u200c|\u200d)*)/gu;
 
 const isList = (type: string): type is QuranReflectPostListType =>
   Object.prototype.hasOwnProperty.call(LIST_TAGS, type);

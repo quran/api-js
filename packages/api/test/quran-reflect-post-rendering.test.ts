@@ -58,6 +58,13 @@ describe("QuranReflect post rendering", () => {
     ]);
   });
 
+  it("does not read combining marks alone as a hashtag", () => {
+    const body = "Step #\ufe0f\u20e3 and #\u064f";
+    expect(getQuranReflectPostLines({ body })).toEqual([
+      { segments: [{ text: body }] },
+    ]);
+  });
+
   it("builds links with the supplied callbacks", () => {
     const post = {
       body: "Hi Sarah #dua",
