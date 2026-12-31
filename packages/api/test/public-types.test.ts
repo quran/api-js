@@ -49,6 +49,7 @@ describe("SDK entrypoint types", () => {
         MushafPageSnapshotRecord,
         MushafSnapshotRecord,
         MushafWordSnapshotRecord,
+        MutashabihatDifferenceKind,
         MutashabihatGroupSnapshotRecord,
         MutashabihatKind,
         MutashabihatMutationData,
@@ -138,8 +139,25 @@ describe("SDK entrypoint types", () => {
         ],
         updatedAt: "2026-12-30T16:00:15.201Z",
       };
-      // A kind that is added later still type checks.
-      const laterKind: MutashabihatKind = "similar_wording";
+      const similarWordingGroup: ContentSyncResourceGroup = "similar_wording";
+      const similarWording: MutashabihatGroupSnapshotRecord = {
+        ...mutashabihat,
+        kind: "similar_wording",
+        differences: [
+          {
+            kind: "added_or_missing",
+            words: [
+              { verseId: 10, verseKey: "2:3", positions: [] },
+              { verseId: 1163, verseKey: "8:3", positions: [2, 4] },
+            ],
+          },
+          // @ts-expect-error A difference has the words of both verses.
+          { kind: "order", words: [{ verseId: 10, verseKey: "2:3", positions: [4] }] },
+        ],
+      };
+      // Values that are added later still type check.
+      const laterKind: MutashabihatKind = "later_kind";
+      const laterDifference: MutashabihatDifferenceKind = "later_kind";
       const { recordType: _recordType, ...mutashabihatRow } = mutashabihat;
       const mutashabihatData: MutashabihatMutationData = mutashabihatRow;
       const includedResource: ChapterInfoResource = { id: 90 };
@@ -383,6 +401,9 @@ describe("SDK entrypoint types", () => {
       void readName;
       void relatedVersesData;
       void mutashabihatGroup;
+      void similarWordingGroup;
+      void similarWording;
+      void laterDifference;
       void laterKind;
       void mutashabihatData;
       void edition;

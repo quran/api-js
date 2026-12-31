@@ -1,6 +1,11 @@
 import type { VerseKey } from "../common/verse-key";
 import type { Pagination } from "./Pagination";
-import type { MutashabihatKind, MutashabihatWordRange } from "./Resources";
+import type {
+  MutashabihatDifferenceKind,
+  MutashabihatKind,
+  MutashabihatSnapshotDifferenceWords,
+  MutashabihatWordRange,
+} from "./Resources";
 
 /** Scripts that can be added to the phrases, verses and word ranges of the mutashabihat endpoints. */
 export type MutashabihatTextField =
@@ -57,53 +62,71 @@ export type MutashabihatWord = {
   verseKey?: VerseKey | null;
 } & Partial<Record<MutashabihatTextField, string | null>>;
 
-/** A verse that has the phrase, with its text in the scripts asked for in `fields`. */
+/** The differing words of one verse, with their text in the scripts asked for in `fields`. */
+export type MutashabihatDifferenceWords = MutashabihatSnapshotDifferenceWords &
+  Partial<Record<MutashabihatTextField, string>>;
+
+/** One difference between the two verses of a `similar_wording` group. */
+export type MutashabihatDifference = {
+  kind: MutashabihatDifferenceKind;
+  /** One entry for each of the two verses, in the order of `members`. */
+  words: [MutashabihatDifferenceWords, MutashabihatDifferenceWords];
+};
+
+/** A verse of a group, with its text in the scripts asked for in `fields`. */
 export type MutashabihatMember = {
   verseId: number;
   verseKey: VerseKey;
-  /** Every place of the phrase in this verse. */
+  /** Every place of the phrase in this verse. Always one place for `similar_wording`. */
   phraseRanges: MutashabihatPhraseRange[];
   /** All words of the verse. Present when `words` is `true`. */
   words?: MutashabihatWord[];
 } & Partial<Record<MutashabihatTextField, string | null>>;
 
 /**
- * A phrase that is word for word the same in two or more verses. This is similar wording between
- * verses, not the "mutashabihat" that verse 3:7 speaks of.
+ * A phrase that is word for word the same in two or more verses (`same_wording`), or two verses
+ * with almost the same words (`similar_wording`), such as 7:122 and 20:70. This is about wording
+ * that verses share, not the "mutashabihat" that verse 3:7 speaks of.
  *
- * The vowel at the end of a word and the spelling can differ between the verses, so show each
- * verse's own words, from its `phraseRanges`.
+ * The words can look different from verse to verse, so show each verse's own words, from its
+ * `phraseRanges`. In a `similar_wording` group, `phrase` has the words of the first verse, and
+ * `differences` the words that differ.
  */
 export interface MutashabihatGroup {
   id: number;
   kind: MutashabihatKind;
   phrase: MutashabihatPhrase;
-  /** `true` when the first word has a leading "and" or "so" in some of the verses only. */
+  /**
+   * `true` when the first word has a leading "and" or "so" in some of the verses only. Always
+   * `false` for `similar_wording`.
+   */
   firstWordVaries: boolean;
   /** How common the phrase is: 1 for 2 to 5 verses, 2 for 6 to 20, 3 for more than 20. */
   level: 1 | 2 | 3;
-  /** Number of verses that have the phrase. In a list it can be higher than the number of `members`. */
+  /** Number of verses in the group. In a list it can be higher than the number of `members`. */
   verseCount: number;
   /** Number of times the phrase occurs in all of these verses together. */
   occurrenceCount: number;
-  /** Number of authors who list the phrase. `0` when no book lists it. */
+  /** Number of authors who list the phrase or the pair. `0` when no book lists it. */
   sourceCount: number;
-  /** Names of the books that list the phrase. Can be empty. */
+  /** Names of the books that list the phrase or the pair. Can be empty. */
   books: string[];
-  /** The verses that have the phrase: at most 20 in a list, and all of them in `findGroupById`. */
+  /** The words that differ, in reading order. Only `similar_wording` groups have it. */
+  differences?: MutashabihatDifference[];
+  /** The verses of the group: at most 20 in a list, and all of them in `findGroupById`. */
   members: MutashabihatMember[];
 }
 
 export interface MutashabihatByKeyResponse {
   verseId: number;
   verseKey: VerseKey;
-  /** The phrases of the verse, the phrase in the fewest verses first. */
+  /** The groups of the verse, the group with the fewest verses first. */
   groups: MutashabihatGroup[];
   pagination: Pagination;
 }
 
 export interface MutashabihatGroupsResponse {
-  /** The phrases in the order of the mushaf. */
+  /** The groups in the order of the mushaf. */
   groups: MutashabihatGroup[];
   pagination: Pagination;
 }

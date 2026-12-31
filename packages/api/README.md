@@ -194,9 +194,10 @@ const group = await client.relatedVerses.findSubRelationById(
 ### Mutashabihat
 
 The mutashabihat endpoints return phrases that are word for word the same in two or more verses,
-which are easy to mix up when memorising the Quran. This is similar wording between verses, not
-the "mutashabihat" that verse 3:7 speaks of. They use the Quran content scope
-(`content.quran.read` in granular mode) and are available only from the server entrypoint.
+and, when you ask for it, pairs of verses with almost the same words. Such verses are easy to mix
+up when memorising the Quran. This is about wording that verses share, not the "mutashabihat" that
+verse 3:7 speaks of. They use the Quran content scope (`content.quran.read` in granular mode) and
+are available only from the server entrypoint.
 
 ```typescript
 const { groups } = await client.mutashabihat.findByKey("2:3", {
@@ -217,6 +218,28 @@ The lists leave out level 3 unless `levels` has it, and show at most 20 verses o
 compare `verseCount` with `members.length` and call `findGroupById` for the rest. The vowel at the
 end of a word and the spelling can differ between verses: show each verse's own words, from its
 `phraseRanges`.
+
+You get the same wording only (`kind` is `same_wording`), unless `kinds` asks for similar wording,
+such as 7:122 "رَبِّ مُوسَىٰ وَهَـٰرُونَ" and 20:70 "بِرَبِّ هَـٰرُونَ وَمُوسَىٰ":
+
+```typescript
+const { groups: pairs } = await client.mutashabihat.findByKey("7:122", {
+  kinds: ["similar_wording"],
+  fields: { textUthmani: true },
+});
+for (const { members, differences = [] } of pairs) {
+  console.log(members.map((member) => member.verseKey));
+  for (const { kind, words } of differences) {
+    console.log(
+      kind,
+      words.map((entry) => entry.textUthmani),
+    );
+  }
+}
+```
+
+A `similar_wording` group is always two verses. `differences` lists the words that differ, by
+their `positions` in each verse. `positions` is empty for a verse that does not have the words.
 
 ### Sign-in callback
 
@@ -528,8 +551,8 @@ use `client.resources.sync<RelatedVersesMutationData>()`: `recordType` is then o
 the mutation, not in `data`.
 
 Use `mutashabihat` to keep the phrases that are word for word the same in two or
-more verses offline, for example to help people who memorise the Quran. This is
-similar wording between verses, not the "mutashabihat" that verse 3:7 speaks of.
+more verses offline, for example to help people who memorise the Quran. This is about
+wording that verses share, not the "mutashabihat" that verse 3:7 speaks of.
 There is one resource for the whole Quran, with the ID `1`.
 
 ```ts
@@ -551,6 +574,25 @@ The vowel at the end of a word and the spelling can differ between verses, so sh
 each verse's own words, from its `phraseRanges`. Skip a `kind` that you do not know.
 For incremental changes, use `client.resources.sync<MutashabihatMutationData>()`:
 `recordType` is then on the mutation, not in `data`.
+
+Use `similar_wording` for pairs of verses with almost the same words, such as 7:122 and
+20:70. It is a resource of its own, also with the ID `1`: `mutashabihat` does not have
+these pairs, so sync `mutashabihat:1;similar_wording:1` for both.
+
+```ts
+const similarWording = await client.resources.findSnapshot(
+  "similar_wording",
+  1,
+);
+const pairs = similarWording.records.filter(
+  (pair) =>
+    pair.kind === "similar_wording" &&
+    pair.members.some((member) => member.verseKey === "7:122"),
+);
+```
+
+The records have the same type, and also `differences`: the `positions` of the words that
+differ, for each of the two verses. No `id` is in both resources.
 
 Chapter-recitation snapshots contain chapter audio files and their associated
 verse and word timing segments. Segment timestamps and tuple boundaries are
