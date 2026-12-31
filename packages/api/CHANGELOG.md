@@ -1,5 +1,16 @@
 # @quranjs/api
 
+## 4.11.0
+
+### Minor Changes
+
+- 8ff8041: Add types for QuranReflect post reaction counts, viewer state and toggle results.
+- d1fef2c: Add `client.quranReflect.v1.posts.getReactors()`, which lists the people who reacted to a QuranReflect post, with a typed result.
+
+### Patch Changes
+
+- a914d1a: Keep combining marks inside QuranReflect hashtags. Arabic harakat, Urdu and Persian marks, the zero-width joiners and the vowel signs of Indic scripts no longer end a hashtag early, so `#القُرآن` links to `القُرآن` instead of `الق`.
+
 ## 4.10.0
 
 ### Minor Changes
