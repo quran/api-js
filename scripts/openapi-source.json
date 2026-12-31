@@ -25,7 +25,7 @@
     "scopes that must not authorize a user-bound token) is enforced by the gateway, not here."
   ],
   "repository": "quran/qf-api-docs",
-  "ref": "3a6954ae95de7a6f0269432bbed466c517e80cf5",
+  "ref": "8cfaa675b44631d25d04d1ae1f1876c08c0dd71b",
   "path": "openAPI",
   "contractPath": "contracts/content-scopes/v1.json",
   "contractSha256": "c5161ad5de07a768fab5c80b81acc46226005b9274b3dfc7488c672ff9f4ebbb"
