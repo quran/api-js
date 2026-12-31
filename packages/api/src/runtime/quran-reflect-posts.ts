@@ -5,11 +5,18 @@ import type {
   QuranReflectPost,
   QuranReflectPostMutationResponse,
   QuranReflectPostReactorsResponse,
+  QuranReflectReactionResult,
   UpdateQuranReflectPostPayload,
 } from "@/types";
 
 type RawOperation = (request?: OperationRequest) => Promise<unknown>;
 type GeneratedGroup = Record<string, RawOperation>;
+
+export type QuranReflectRawOperations = GeneratedGroup & {
+  postsControllerSetReaction: (
+    request?: OperationRequest,
+  ) => Promise<QuranReflectReactionResult>;
+};
 
 export type QuranReflectPostCreateOperationRequest = Omit<
   OperationRequest,
@@ -162,7 +169,8 @@ export const createQuranReflectPostsFacade = (
     >;
   }) as GetQuranReflectPost;
 
-  // Written by hand because the OpenAPI documents the catalogs come from do not list this route yet.
+  // Written by hand: the pinned catalogs do not list this route yet, and generated operations
+  // have no typed result.
   const getReactors: GetQuranReflectPostReactors = ((
     idOrRequest: string | number | QuranReflectPostGetOperationRequest,
     query?: ApiParams,

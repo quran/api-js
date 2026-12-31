@@ -11,10 +11,12 @@ import type {
   ContentSyncResourceGroup,
   ContentSyncResponse,
   LanguageResource,
+  MutashabihatGroupSnapshotRecord,
   QuranFetchClient,
   RecitationInfoResource,
   RecitationResource,
   RecitationStylesResource,
+  RelatedVersesSnapshotRecord,
   TafsirInfoResource,
   TafsirResource,
   TranslationInfoResource,
@@ -243,6 +245,21 @@ export class QuranResources {
     options?: ContentResourceSnapshotOptions,
   ): Promise<ContentResourceSnapshot<ChapterInfoSnapshotRecord>>;
   /**
+   * Fetch the phrases that two or more verses share (`mutashabihat`), or the pairs of verses with
+   * almost the same words (`similar_wording`), for the whole Quran. The ID is always 1.
+   */
+  findSnapshot(
+    resourceGroup: "mutashabihat" | "similar_wording",
+    id: string | number,
+    options?: ContentResourceSnapshotOptions,
+  ): Promise<ContentResourceSnapshot<MutashabihatGroupSnapshotRecord>>;
+  /** Fetch every approved group of related verses from a source by source ID. */
+  findSnapshot(
+    resourceGroup: "related_verses",
+    id: string | number,
+    options?: ContentResourceSnapshotOptions,
+  ): Promise<ContentResourceSnapshot<RelatedVersesSnapshotRecord>>;
+  /**
    * Fetch the current full snapshot for a syncable public content resource.
    * @param {ContentSyncResourceGroup} resourceGroup
    * @param {string | number} id
@@ -273,7 +290,25 @@ export class QuranResources {
     resourceGroup: "chapter_infos",
     id: string | number,
     options?: ContentResourceSnapshotIfModifiedOptions,
-  ): Promise<ContentResourceSnapshotIfModifiedResult<ChapterInfoSnapshotRecord>>;
+  ): Promise<
+    ContentResourceSnapshotIfModifiedResult<ChapterInfoSnapshotRecord>
+  >;
+  /** Fetch the phrases or pairs that verses share unless `ifNoneMatch` matches their ETag. */
+  findSnapshotIfModified(
+    resourceGroup: "mutashabihat" | "similar_wording",
+    id: string | number,
+    options?: ContentResourceSnapshotIfModifiedOptions,
+  ): Promise<
+    ContentResourceSnapshotIfModifiedResult<MutashabihatGroupSnapshotRecord>
+  >;
+  /** Fetch a source's related verses unless `ifNoneMatch` matches its ETag. */
+  findSnapshotIfModified(
+    resourceGroup: "related_verses",
+    id: string | number,
+    options?: ContentResourceSnapshotIfModifiedOptions,
+  ): Promise<
+    ContentResourceSnapshotIfModifiedResult<RelatedVersesSnapshotRecord>
+  >;
   /**
    * Fetch a snapshot only if it changed since the copy you hold, using its `ETag`.
    *

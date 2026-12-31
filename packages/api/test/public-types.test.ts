@@ -49,8 +49,14 @@ describe("SDK entrypoint types", () => {
         MushafPageSnapshotRecord,
         MushafSnapshotRecord,
         MushafWordSnapshotRecord,
+        MutashabihatDifferenceKind,
+        MutashabihatGroupSnapshotRecord,
+        MutashabihatKind,
+        MutashabihatMutationData,
         QuranCoreJuzSnapshotRecord,
         QuranCoreSnapshotRecord,
+        RelatedVersesMutationData,
+        RelatedVersesSnapshotRecord,
         QuranCoreVerseSnapshotRecord,
         QuranCoreWordSnapshotRecord,
         WordByWordTransliterationSnapshotRecord,
@@ -84,6 +90,76 @@ describe("SDK entrypoint types", () => {
       const transliterationResourceGroup: ContentSyncResourceGroup = "word_by_word_transliterations";
       const quranCoreResourceGroup: ContentSyncResourceGroup = "quran_core";
       const chapterInfoGroup: ContentSyncResourceGroup = "chapter_infos";
+      const relatedVersesGroup: ContentSyncResourceGroup = "related_verses";
+      const relatedVerses: RelatedVersesSnapshotRecord[] = [
+        {
+          recordType: "relation",
+          id: 41,
+          resourceId: 1,
+          slug: "parables",
+          names: { ar: "الأمثال", en: "Parables" },
+          updatedAt: "2026-12-14T16:49:24.347Z",
+        },
+        {
+          recordType: "related_verse_group",
+          id: 131,
+          resourceId: 1,
+          relationId: 41,
+          subRelationId: null,
+          verses: [{ verseKeyFrom: "16:75", verseKeyTo: "16:76", verseIdFrom: 1976, verseIdTo: 1977 }],
+          updatedAt: "2026-12-14T16:43:35.723Z",
+        },
+      ];
+      const readName = (record: RelatedVersesSnapshotRecord): string | undefined =>
+        record.recordType === "related_verse_group" ? undefined : record.names.en ?? record.names.ar;
+      const relatedVersesData: RelatedVersesMutationData = {
+        id: 41,
+        resourceId: 1,
+        slug: "parables",
+        // @ts-expect-error The Arabic name is always present.
+        names: { en: "Parables" },
+        updatedAt: "2026-12-14T16:49:24.347Z",
+      };
+      const mutashabihatGroup: ContentSyncResourceGroup = "mutashabihat";
+      const mutashabihat: MutashabihatGroupSnapshotRecord = {
+        recordType: "mutashabihat_group",
+        id: 2883,
+        resourceId: 1,
+        kind: "same_wording",
+        phrase: { verseId: 1163, verseKey: "8:3", wordFrom: 2, wordTo: 6 },
+        firstWordVaries: true,
+        level: 1,
+        verseCount: 2,
+        occurrenceCount: 2,
+        sourceCount: 2,
+        books: ["Zawawi", "al-Ashri"],
+        members: [
+          { verseId: 10, verseKey: "2:3", phraseRanges: [{ wordFrom: 4, wordTo: 8 }] },
+          { verseId: 1163, verseKey: "8:3", phraseRanges: [{ wordFrom: 2, wordTo: 6 }] },
+        ],
+        updatedAt: "2026-12-30T16:00:15.201Z",
+      };
+      const similarWordingGroup: ContentSyncResourceGroup = "similar_wording";
+      const similarWording: MutashabihatGroupSnapshotRecord = {
+        ...mutashabihat,
+        kind: "similar_wording",
+        differences: [
+          {
+            kind: "added_or_missing",
+            words: [
+              { verseId: 10, verseKey: "2:3", positions: [] },
+              { verseId: 1163, verseKey: "8:3", positions: [2, 4] },
+            ],
+          },
+          // @ts-expect-error A difference has the words of both verses.
+          { kind: "order", words: [{ verseId: 10, verseKey: "2:3", positions: [4] }] },
+        ],
+      };
+      // Values that are added later still type check.
+      const laterKind: MutashabihatKind = "later_kind";
+      const laterDifference: MutashabihatDifferenceKind = "later_kind";
+      const { recordType: _recordType, ...mutashabihatRow } = mutashabihat;
+      const mutashabihatData: MutashabihatMutationData = mutashabihatRow;
       const includedResource: ChapterInfoResource = { id: 90 };
       const edition: ChapterInfoResource = { ...includedResource, direction: null, languageCode: null };
       const chapterInfo: ChapterInfoSnapshotRecord = {
@@ -320,6 +396,16 @@ describe("SDK entrypoint types", () => {
       void mushafResourceGroup;
       void chapterResourceGroup;
       void chapterInfoGroup;
+      void relatedVersesGroup;
+      void relatedVerses;
+      void readName;
+      void relatedVersesData;
+      void mutashabihatGroup;
+      void similarWordingGroup;
+      void similarWording;
+      void laterDifference;
+      void laterKind;
+      void mutashabihatData;
       void edition;
       void editionId;
       void html;

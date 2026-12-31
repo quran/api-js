@@ -16,6 +16,7 @@ export * from './Transliteration';
 export * from './Verse';
 export * from './Word';
 export * from './Juz';
+export * from './Mutashabihat';
 export * from './Pagination';
 export * from './Qiraat';
 export * from './RelatedVerse';

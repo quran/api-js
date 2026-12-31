@@ -4,7 +4,11 @@ import { describe, expect, expectTypeOf, it } from "vitest";
 import type {
   ChapterInfoSnapshotRecord,
   MushafSnapshotRecord,
+  MutashabihatGroupSnapshotRecord,
+  MutashabihatMutationData,
   QuranCoreSnapshotRecord,
+  RelatedVersesMutationData,
+  RelatedVersesSnapshotRecord,
   WordByWordTranslationSnapshotRecord,
   WordByWordTransliterationSnapshotRecord,
 } from "../src/types";
@@ -27,6 +31,48 @@ const chapterInfoRow = {
   short_text: null,
   source: null,
   updated_at: "2026-12-15T00:00:00Z",
+};
+
+const relatedVerseGroupRow = {
+  id: 131,
+  resource_id: 1,
+  relation_id: 41,
+  sub_relation_id: 131,
+  verses: [
+    {
+      verse_key_from: "16:75",
+      verse_key_to: "16:76",
+      verse_id_from: 1976,
+      verse_id_to: 1977,
+    },
+  ],
+  updated_at: "2026-12-14T16:43:35.723Z",
+};
+
+const mutashabihatGroupRow = {
+  id: 2883,
+  resource_id: 1,
+  kind: "same_wording",
+  phrase: { verse_id: 1163, verse_key: "8:3", word_from: 2, word_to: 6 },
+  first_word_varies: true,
+  level: 1,
+  verse_count: 2,
+  occurrence_count: 2,
+  source_count: 2,
+  books: ["Zawawi", "al-Ashri"],
+  members: [
+    {
+      verse_id: 10,
+      verse_key: "2:3",
+      phrase_ranges: [{ word_from: 4, word_to: 8 }],
+    },
+    {
+      verse_id: 1163,
+      verse_key: "8:3",
+      phrase_ranges: [{ word_from: 2, word_to: 6 }],
+    },
+  ],
+  updated_at: "2026-12-30T16:00:15.201Z",
 };
 
 const expectCapturedUrl = (url: URL | null): URL => {
@@ -293,6 +339,108 @@ describe("Resources API", () => {
       });
     });
 
+    it("identifies related verses mutations by record type and string row ID", async () => {
+      server.use(
+        http.get(
+          "https://apis.quran.foundation/content/api/v4/resources/sync",
+          () =>
+            HttpResponse.json({
+              sync: {
+                sync_until_sequence: 45,
+                has_more: false,
+                next_page_url: null,
+                next_sync_token: "sync-token-45",
+                mutations: [
+                  {
+                    sequence: 45,
+                    type: "ROW_UPDATE",
+                    resource_group: "related_verses",
+                    resource_id: 1,
+                    resource_content_id: null,
+                    record_type: "related_verse_group",
+                    record_key: "131",
+                    source_record_id: 131,
+                    changed_at: relatedVerseGroupRow.updated_at,
+                    data: relatedVerseGroupRow,
+                    snapshot_url: null,
+                    unavailable_reason: null,
+                  },
+                ],
+              },
+            }),
+        ),
+      );
+
+      const { sync } =
+        await testClient.resources.sync<RelatedVersesMutationData>({
+          resources: "related_verses:1",
+          syncToken: "sync-token-44",
+        });
+      expect(sync.mutations[0]).toMatchObject({
+        resourceGroup: "related_verses",
+        resourceContentId: null,
+        recordType: "related_verse_group",
+        recordKey: "131",
+        data: {
+          relationId: 41,
+          verses: [{ verseIdFrom: 1976, verseIdTo: 1977 }],
+        },
+      });
+    });
+
+    it("returns a mutashabihat row update and a deletion", async () => {
+      const mutation = {
+        sequence: 46,
+        type: "ROW_UPDATE",
+        resource_group: "mutashabihat",
+        resource_id: 1,
+        resource_content_id: null,
+        record_type: "mutashabihat_group",
+        record_key: "2883",
+        source_record_id: 2883,
+        changed_at: mutashabihatGroupRow.updated_at,
+        data: mutashabihatGroupRow,
+        snapshot_url: null,
+        unavailable_reason: null,
+      };
+      server.use(
+        http.get(
+          "https://apis.quran.foundation/content/api/v4/resources/sync",
+          () =>
+            HttpResponse.json({
+              sync: {
+                sync_until_sequence: 47,
+                has_more: false,
+                next_page_url: null,
+                next_sync_token: "sync-token-47",
+                mutations: [
+                  mutation,
+                  { ...mutation, sequence: 47, type: "ROW_DELETE", data: null },
+                ],
+              },
+            }),
+        ),
+      );
+
+      const { sync } =
+        await testClient.resources.sync<MutashabihatMutationData>({
+          resources: "mutashabihat:1",
+          syncToken: "sync-token-45",
+        });
+      const [update, deletion] = sync.mutations;
+      expect(update).toMatchObject({
+        resourceGroup: "mutashabihat",
+        resourceContentId: null,
+        recordType: "mutashabihat_group",
+        recordKey: "2883",
+        data: {
+          kind: "same_wording",
+          phrase: { verseKey: "8:3", wordFrom: 2, wordTo: 6 },
+        },
+      });
+      expect(deletion).toMatchObject({ recordKey: "2883", data: null });
+    });
+
     it("returns word transliteration mutation metadata and data", async () => {
       server.use(
         http.get(
@@ -453,6 +601,187 @@ describe("Resources API", () => {
       );
       expectTypeOf(result.snapshot).toEqualTypeOf<typeof snapshot | null>();
       expect(result.snapshot).toEqual(snapshot);
+    });
+
+    it("returns typed related verses with their source and names by language", async () => {
+      server.use(
+        http.get(
+          "https://apis.quran.foundation/content/api/v4/resources/snapshots/related_verses/1",
+          () =>
+            HttpResponse.json({
+              resource_group: "related_verses",
+              resource_id: 1,
+              resource_content_id: null,
+              schema_version: 1,
+              sync_sequence: 45,
+              source: { id: 1, name: "Subject index", url: null },
+              records: [
+                {
+                  record_type: "relation",
+                  id: 41,
+                  resource_id: 1,
+                  slug: "parables",
+                  names: { ar: "الأمثال", en: "Parables" },
+                  updated_at: "2026-12-14T16:49:24.347Z",
+                },
+                { record_type: "related_verse_group", ...relatedVerseGroupRow },
+              ],
+            }),
+        ),
+      );
+
+      const snapshot = await testClient.resources.findSnapshot(
+        "related_verses",
+        1,
+      );
+      expectTypeOf(snapshot.records).toEqualTypeOf<
+        RelatedVersesSnapshotRecord[]
+      >();
+      expect(snapshot.source).toEqual({
+        id: 1,
+        name: "Subject index",
+        url: null,
+      });
+      const [relation, group] = snapshot.records;
+      expect(relation?.recordType === "relation" && relation.names).toEqual({
+        ar: "الأمثال",
+        en: "Parables",
+      });
+      expect(
+        group?.recordType === "related_verse_group" && group.verses,
+      ).toEqual([
+        {
+          verseKeyFrom: "16:75",
+          verseKeyTo: "16:76",
+          verseIdFrom: 1976,
+          verseIdTo: 1977,
+        },
+      ]);
+
+      const result =
+        await testClient.content.v4.resources.findSnapshotIfModified(
+          "related_verses",
+          1,
+        );
+      expectTypeOf(result.snapshot).toEqualTypeOf<typeof snapshot | null>();
+      expect(result.snapshot).toEqual(snapshot);
+    });
+
+    it("returns typed mutashabihat with their word positions", async () => {
+      server.use(
+        http.get(
+          "https://apis.quran.foundation/content/api/v4/resources/snapshots/mutashabihat/1",
+          () =>
+            HttpResponse.json({
+              resource_group: "mutashabihat",
+              resource_id: 1,
+              resource_content_id: null,
+              schema_version: 1,
+              sync_sequence: 46,
+              records: [
+                { record_type: "mutashabihat_group", ...mutashabihatGroupRow },
+              ],
+            }),
+        ),
+      );
+
+      const snapshot = await testClient.resources.findSnapshot(
+        "mutashabihat",
+        1,
+      );
+      expectTypeOf(snapshot.records).toEqualTypeOf<
+        MutashabihatGroupSnapshotRecord[]
+      >();
+      expect(snapshot.resourceContentId).toBeNull();
+      expect(snapshot.records).toEqual([
+        {
+          recordType: "mutashabihat_group",
+          id: 2883,
+          resourceId: 1,
+          kind: "same_wording",
+          phrase: { verseId: 1163, verseKey: "8:3", wordFrom: 2, wordTo: 6 },
+          firstWordVaries: true,
+          level: 1,
+          verseCount: 2,
+          occurrenceCount: 2,
+          sourceCount: 2,
+          books: ["Zawawi", "al-Ashri"],
+          members: [
+            {
+              verseId: 10,
+              verseKey: "2:3",
+              phraseRanges: [{ wordFrom: 4, wordTo: 8 }],
+            },
+            {
+              verseId: 1163,
+              verseKey: "8:3",
+              phraseRanges: [{ wordFrom: 2, wordTo: 6 }],
+            },
+          ],
+          updatedAt: "2026-12-30T16:00:15.201Z",
+        },
+      ]);
+
+      const result =
+        await testClient.content.v4.resources.findSnapshotIfModified(
+          "mutashabihat",
+          1,
+        );
+      expectTypeOf(result.snapshot).toEqualTypeOf<typeof snapshot | null>();
+      expect(result.snapshot).toEqual(snapshot);
+    });
+
+    it("returns typed pairs of similar wording with their differences", async () => {
+      server.use(
+        http.get(
+          "https://apis.quran.foundation/content/api/v4/resources/snapshots/similar_wording/1",
+          () =>
+            HttpResponse.json({
+              resource_group: "similar_wording",
+              resource_id: 1,
+              resource_content_id: null,
+              schema_version: 1,
+              sync_sequence: 47,
+              records: [
+                {
+                  record_type: "mutashabihat_group",
+                  ...mutashabihatGroupRow,
+                  kind: "similar_wording",
+                  differences: [
+                    {
+                      kind: "added_or_missing",
+                      words: [
+                        { verse_id: 10, verse_key: "2:3", positions: [5, 7] },
+                        { verse_id: 1163, verse_key: "8:3", positions: [] },
+                      ],
+                    },
+                  ],
+                },
+              ],
+            }),
+        ),
+      );
+
+      const snapshot = await testClient.resources.findSnapshot(
+        "similar_wording",
+        1,
+      );
+      expectTypeOf(snapshot.records).toEqualTypeOf<
+        MutashabihatGroupSnapshotRecord[]
+      >();
+      expect(snapshot.records[0]).toMatchObject({
+        recordType: "mutashabihat_group",
+        kind: "similar_wording",
+        differences: [
+          {
+            kind: "added_or_missing",
+            words: [
+              { verseId: 10, verseKey: "2:3", positions: [5, 7] },
+              { verseId: 1163, verseKey: "8:3", positions: [] },
+            ],
+          },
+        ],
+      });
     });
 
     it("returns typed Quran core records without Mushaf-specific pages", async () => {

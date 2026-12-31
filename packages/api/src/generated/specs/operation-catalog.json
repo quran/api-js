@@ -833,6 +833,51 @@
             ]
           }
         },
+        "listMutashabihatByKey": {
+          "auth": "app",
+          "method": "get",
+          "path": "/mutashabihat/by_key/{verse_key}",
+          "scopes": {
+            "contractVersion": "content-scopes/v1",
+            "granularAnyOf": [
+              "content.quran.read"
+            ],
+            "legacyAnyOf": [
+              "content.read",
+              "content"
+            ]
+          }
+        },
+        "listMutashabihatGroups": {
+          "auth": "app",
+          "method": "get",
+          "path": "/mutashabihat/groups",
+          "scopes": {
+            "contractVersion": "content-scopes/v1",
+            "granularAnyOf": [
+              "content.quran.read"
+            ],
+            "legacyAnyOf": [
+              "content.read",
+              "content"
+            ]
+          }
+        },
+        "getMutashabihatGroup": {
+          "auth": "app",
+          "method": "get",
+          "path": "/mutashabihat/groups/{id}",
+          "scopes": {
+            "contractVersion": "content-scopes/v1",
+            "granularAnyOf": [
+              "content.quran.read"
+            ],
+            "legacyAnyOf": [
+              "content.read",
+              "content"
+            ]
+          }
+        },
         "listJuzs": {
           "auth": "app",
           "method": "get",
@@ -2033,7 +2078,7 @@
       },
       "service": "content",
       "version": "v4",
-      "contractSha256": "eb8af78d9acb424923913d3024d38ade8d4648aaa84d1999585bf96cb34f4c4e"
+      "contractSha256": "c5161ad5de07a768fab5c80b81acc46226005b9274b3dfc7488c672ff9f4ebbb"
     }
   },
   "oauth2": {
@@ -2341,6 +2386,11 @@
           "auth": "user",
           "method": "post",
           "path": "/v1/posts"
+        },
+        "postsControllerRepublish": {
+          "auth": "user",
+          "method": "post",
+          "path": "/v1/posts/{id}/republish"
         },
         "postsControllerReportAbuse": {
           "auth": "user",

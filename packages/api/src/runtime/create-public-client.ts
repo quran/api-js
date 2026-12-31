@@ -1,5 +1,8 @@
 import type { AuthService } from "@/generated/public-contracts";
-import type { QuranReflectPostsFacade } from "@/runtime/quran-reflect-posts";
+import type {
+  QuranReflectPostsFacade,
+  QuranReflectRawOperations,
+} from "@/runtime/quran-reflect-posts";
 import type {
   ApiParams,
   AuthorizeUrlQuery,
@@ -23,7 +26,7 @@ type GeneratedGroup = Record<string, RawOperation>;
 type QuranReflectFacade = {
   comments: GeneratedGroup;
   posts: QuranReflectPostsFacade;
-  raw: Record<string, RawOperation>;
+  raw: QuranReflectRawOperations;
   rooms: GeneratedGroup;
   tags: GeneratedGroup;
   users: GeneratedGroup;
@@ -204,7 +207,7 @@ const createQuranReflectFacade = (
       createUserServiceRequest(fetcher, "quranReflect"),
       raw["postsControllerSetReaction"],
     ),
-    raw,
+    raw: raw as QuranReflectRawOperations,
     rooms: generatedGroups.rooms ?? {},
     tags: generatedGroups.tags ?? {},
     users: generatedGroups.users ?? {},
@@ -375,6 +378,7 @@ export const createPublicRuntimeClient = (config: PublicClientConfig) => {
     getUserSession: () => fetcher.getUserSession(),
     hadithReferences: serverOnlyGuard,
     juzs: serverOnlyGuard,
+    mutashabihat: serverOnlyGuard,
     oauth2: {
       ...oauth2V1,
       v1: oauth2V1,

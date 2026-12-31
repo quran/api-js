@@ -191,6 +191,56 @@ const group = await client.relatedVerses.findSubRelationById(
 // Also available as client.content.v4.relatedVerses.byKey(), .relations.list(), etc.
 ```
 
+### Mutashabihat
+
+The mutashabihat endpoints return phrases that are word for word the same in two or more verses,
+and, when you ask for it, pairs of verses with almost the same words. Such verses are easy to mix
+up when memorising the Quran. This is about wording that verses share, not the "mutashabihat" that
+verse 3:7 speaks of. They use the Quran content scope (`content.quran.read` in granular mode) and
+are available only from the server entrypoint.
+
+```typescript
+const { groups } = await client.mutashabihat.findByKey("2:3", {
+  fields: { textUthmani: true },
+});
+const page = await client.mutashabihat.findAllGroups({
+  chapterNumber: 2,
+  levels: [1],
+  perPage: 50,
+});
+const { group } = await client.mutashabihat.findGroupById(2883);
+
+// Also available as client.content.v4.mutashabihat.byKey(), .groups.list() and .groups.get().
+```
+
+`level` tells how common a phrase is: 1 for 2 to 5 verses, 2 for 6 to 20, and 3 for more than 20.
+The lists leave out level 3 unless `levels` has it, and show at most 20 verses of a phrase, so
+compare `verseCount` with `members.length` and call `findGroupById` for the rest. The vowel at the
+end of a word and the spelling can differ between verses: show each verse's own words, from its
+`phraseRanges`.
+
+You get the same wording only (`kind` is `same_wording`), unless `kinds` asks for similar wording,
+such as 7:122 "رَبِّ مُوسَىٰ وَهَـٰرُونَ" and 20:70 "بِرَبِّ هَـٰرُونَ وَمُوسَىٰ":
+
+```typescript
+const { groups: pairs } = await client.mutashabihat.findByKey("7:122", {
+  kinds: ["similar_wording"],
+  fields: { textUthmani: true },
+});
+for (const { members, differences = [] } of pairs) {
+  console.log(members.map((member) => member.verseKey));
+  for (const { kind, words } of differences) {
+    console.log(
+      kind,
+      words.map((entry) => entry.textUthmani),
+    );
+  }
+}
+```
+
+A `similar_wording` group is always two verses. `differences` lists the words that differ, by
+their `positions` in each verse. `positions` is empty for a verse that does not have the words.
+
 ### Sign-in callback
 
 After the user signs in with Quran ID, read the callback with
@@ -390,6 +440,7 @@ areas you call need:
 | ---------------------------- | ----------------------------------- |
 | `chapters`, `verses`, `juzs` | `content.quran.read`                |
 | `relatedVerses`              | `content.quran.read`                |
+| `mutashabihat`               | `content.quran.read`                |
 | `audio`                      | `content.audio.read`                |
 | `answers`                    | `content.answers.read`              |
 | `hadithReferences`           | `content.hadith.read`               |
@@ -492,6 +543,73 @@ Snapshot rows have no `recordType`. For incremental changes, use
 `client.resources.sync<ChapterInfoSnapshotRecord>()` with the same filter and
 saved token. Row mutations have `recordType: "chapter_info"` and a `recordKey`
 equal to the row's `id` as a string, not its `chapterId`.
+
+Use `related_verses` to keep related verses offline. The resource ID is a source
+ID, from `sources` in `client.relatedVerses.findAllRelations()`; `related_verses:*`
+follows every source.
+
+```ts
+const related = await client.resources.findSnapshot("related_verses", 1);
+const verseId = 1976; // 16:75
+const groups = related.records.filter(
+  (record) =>
+    record.recordType === "related_verse_group" &&
+    record.verses.some(
+      (range) => range.verseIdFrom <= verseId && verseId <= range.verseIdTo,
+    ),
+);
+```
+
+Both snapshot methods infer `RelatedVersesSnapshotRecord`: a `relation`, a
+`sub_relation` or a `related_verse_group`. An `id` is unique only within its
+`recordType`. `names` holds one name per language, by ISO code, and always has
+`ar`. Credit `related.source` where you show the groups. For incremental changes,
+use `client.resources.sync<RelatedVersesMutationData>()`: `recordType` is then on
+the mutation, not in `data`.
+
+Use `mutashabihat` to keep the phrases that are word for word the same in two or
+more verses offline, for example to help people who memorise the Quran. This is about
+wording that verses share, not the "mutashabihat" that verse 3:7 speaks of.
+There is one resource for the whole Quran, with the ID `1`.
+
+```ts
+const similar = await client.resources.findSnapshot("mutashabihat", 1);
+const phrases = similar.records.filter(
+  (group) =>
+    group.kind === "same_wording" &&
+    group.level < 3 &&
+    group.members.some((member) => member.verseKey === "2:3"),
+);
+```
+
+Both snapshot methods infer `MutashabihatGroupSnapshotRecord`. `level` is 1 for a
+phrase in 2 to 5 verses, 2 for 6 to 20 and 3 for more than 20; the most common
+phrases tell a reader the least, so the example leaves out level 3. There is no
+Quran text in the records: `wordFrom` and `wordTo` are the `position` of the `word`
+records in `quran_core:1`, both included. Text split on spaces gives other positions.
+The vowel at the end of a word and the spelling can differ between verses, so show
+each verse's own words, from its `phraseRanges`. Skip a `kind` that you do not know.
+For incremental changes, use `client.resources.sync<MutashabihatMutationData>()`:
+`recordType` is then on the mutation, not in `data`.
+
+Use `similar_wording` for pairs of verses with almost the same words, such as 7:122 and
+20:70. It is a resource of its own, also with the ID `1`: `mutashabihat` does not have
+these pairs, so sync `mutashabihat:1;similar_wording:1` for both.
+
+```ts
+const similarWording = await client.resources.findSnapshot(
+  "similar_wording",
+  1,
+);
+const pairs = similarWording.records.filter(
+  (pair) =>
+    pair.kind === "similar_wording" &&
+    pair.members.some((member) => member.verseKey === "7:122"),
+);
+```
+
+The records have the same type, and also `differences`: the `positions` of the words that
+differ, for each of the two verses. No `id` is in both resources.
 
 Chapter-recitation snapshots contain chapter audio files and their associated
 verse and word timing segments. Segment timestamps and tuple boundaries are
@@ -619,3 +737,17 @@ MIT © [Quran Foundation](https://quran.foundation)
 [build-badge]: https://github.com/quran/api-js/workflows/CI/badge.svg
 [build]: https://github.com/quran/api-js/actions?query=workflow%3ACI
 [downloads-badge]: https://img.shields.io/npm/dm/@quranjs/api
+
+## QuranReflect reactions
+
+Use a user token with `post.like`. The identifiers in picker order are
+`reaction1` Moved (default), `reaction2` Grateful, `reaction3` Amazed, `reaction4` Thinking,
+`reaction5` Responding and `reaction6` Praying. Selecting the same reaction twice removes it.
+After a timeout, read the post’s `myReaction` before deciding whether to submit another request.
+
+```ts
+const result = await client.quranReflect.v1.raw.postsControllerSetReaction({
+  path: { id: 42 },
+  body: { reactionType: "reaction1" },
+});
+```

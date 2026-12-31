@@ -1,5 +1,41 @@
 # @quranjs/api
 
+## 4.10.0
+
+### Minor Changes
+
+- 1a6b369: Add similar wording: pairs of verses with almost the same words, such as 7:122 and 20:70.
+  `client.mutashabihat.findByKey` and `findAllGroups` take `kinds`, for example
+  `{ kinds: ["similar_wording"] }`. Without it you get the same wording only, as before. A group of
+  the new kind has `differences`, the words that differ. For an offline copy, `ContentSyncResourceGroup`
+  has `similar_wording`, and `client.resources.findSnapshot("similar_wording", 1)` is typed.
+
+## 4.9.0
+
+### Minor Changes
+
+- d56410f: Add the mutashabihat endpoints. `client.mutashabihat` (also `client.content.v4.mutashabihat`) adds
+  `findByKey`, `findAllGroups` and `findGroupById` for the three Content API v4 `/mutashabihat`
+  routes: phrases that are word for word the same in two or more verses, with the place of the phrase
+  in every verse. The responses are typed (`MutashabihatByKeyResponse`, `MutashabihatGroupsResponse`,
+  `MutashabihatGroupResponse`). The operation catalog is re-pinned to the qf-api-docs revision that
+  documents the routes (content scope contract `c5161ad5…`), so they are also available as raw
+  operations (`listMutashabihatByKey`, `listMutashabihatGroups`, `getMutashabihatGroup`) and request
+  `content.quran.read` in granular mode. The same revision also adds
+  the raw QuranReflect operation `postsControllerRepublish`.
+
+## 4.8.0
+
+### Minor Changes
+
+- e3173ca: Add `mutashabihat`, the phrases that are word for word the same in two or more verses, to Content Sync. `findSnapshot()` and `findSnapshotIfModified()` infer `MutashabihatGroupSnapshotRecord`, and `MutashabihatMutationData` types the `data` of a row mutation.
+
+## 4.7.0
+
+### Minor Changes
+
+- 7e4064e: Add `related_verses` to Content Sync. `findSnapshot()` and `findSnapshotIfModified()` infer `RelatedVersesSnapshotRecord` for related verses, a snapshot has an optional `source` to credit, and `RelatedVersesMutationData` types the `data` of a row mutation.
+
 ## 4.6.3
 
 ### Patch Changes

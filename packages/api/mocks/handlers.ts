@@ -21,6 +21,157 @@ const validateAuth = (request: Request): boolean => {
   return true;
 };
 
+/** The phrase that verses 2:3 and 8:3 share, with the texts and words that the request asks for. */
+const mutashabihatGroup = (request: Request) => {
+  const query = new URL(request.url).searchParams;
+  const withText = (text: string) =>
+    query.get("fields")?.split(",").includes("text_uthmani")
+      ? { text_uthmani: text }
+      : {};
+
+  return {
+    id: 2883,
+    kind: "same_wording",
+    phrase: {
+      verse_id: 1163,
+      verse_key: "8:3",
+      word_from: 2,
+      word_to: 6,
+      text_uthmani: "يُقِيمُونَ ٱلصَّلَوٰةَ وَمِمَّا رَزَقْنَـٰهُمْ يُنفِقُونَ",
+    },
+    first_word_varies: true,
+    level: 1,
+    verse_count: 2,
+    occurrence_count: 2,
+    source_count: 2,
+    books: ["Zawawi", "al-Ashri"],
+    members: [
+      {
+        verse_id: 10,
+        verse_key: "2:3",
+        ...withText(
+          "ٱلَّذِينَ يُؤْمِنُونَ بِٱلْغَيْبِ وَيُقِيمُونَ ٱلصَّلَوٰةَ وَمِمَّا رَزَقْنَـٰهُمْ يُنفِقُونَ",
+        ),
+        phrase_ranges: [
+          {
+            word_from: 4,
+            word_to: 8,
+            ...withText("وَيُقِيمُونَ ٱلصَّلَوٰةَ وَمِمَّا رَزَقْنَـٰهُمْ يُنفِقُونَ"),
+          },
+        ],
+        ...(query.get("words") === "true"
+          ? {
+              words: [
+                {
+                  id: 2630,
+                  position: 1,
+                  char_type_name: "word",
+                  location: "2:3:1",
+                  page_number: 2,
+                },
+              ],
+            }
+          : {}),
+      },
+    ],
+  };
+};
+
+/** The similar wording of 7:122 and 20:70, with the texts that the request asks for. */
+const similarWordingGroup = (request: Request) => {
+  const withText = (text: string) =>
+    new URL(request.url).searchParams
+      .get("fields")
+      ?.split(",")
+      .includes("text_uthmani")
+      ? { text_uthmani: text }
+      : {};
+  const first = { verse_id: 1076, verse_key: "7:122" };
+  const second = { verse_id: 2418, verse_key: "20:70" };
+
+  return {
+    id: 6001,
+    kind: "similar_wording",
+    phrase: {
+      ...first,
+      word_from: 1,
+      word_to: 3,
+      text_uthmani: "رَبِّ مُوسَىٰ وَهَـٰرُونَ",
+    },
+    first_word_varies: false,
+    level: 1,
+    verse_count: 2,
+    occurrence_count: 2,
+    source_count: 2,
+    books: ["al-Karmani", "al-Iskafi"],
+    differences: [
+      {
+        kind: "prefix",
+        words: [
+          { ...first, positions: [1], ...withText("رَبِّ") },
+          { ...second, positions: [6], ...withText("بِرَبِّ") },
+        ],
+      },
+      {
+        kind: "order",
+        words: [
+          { ...first, positions: [2], ...withText("مُوسَىٰ") },
+          { ...second, positions: [8], ...withText("وَمُوسَىٰ") },
+        ],
+      },
+    ],
+    members: [
+      {
+        ...first,
+        ...withText("رَبِّ مُوسَىٰ وَهَـٰرُونَ"),
+        phrase_ranges: [
+          {
+            word_from: 1,
+            word_to: 3,
+            ...withText("رَبِّ مُوسَىٰ وَهَـٰرُونَ"),
+          },
+        ],
+      },
+      {
+        ...second,
+        ...withText(
+          "فَأُلْقِىَ ٱلسَّحَرَةُ سُجَّدًا قَالُوٓا۟ ءَامَنَّا بِرَبِّ هَـٰرُونَ وَمُوسَىٰ",
+        ),
+        phrase_ranges: [
+          {
+            word_from: 6,
+            word_to: 8,
+            ...withText("بِرَبِّ هَـٰرُونَ وَمُوسَىٰ"),
+          },
+        ],
+      },
+    ],
+  };
+};
+
+/** Like the API, similar wording only when the request asks for it. */
+const mutashabihatGroups = (request: Request) => {
+  const kinds = new URL(request.url).searchParams.get("kinds")?.split(",") ?? [
+    "same_wording",
+  ];
+
+  return [mutashabihatGroup(request), similarWordingGroup(request)].filter(
+    ({ kind }) => kinds.includes(kind),
+  );
+};
+
+const mutashabihatPagination = (request: Request) => {
+  const query = new URL(request.url).searchParams;
+
+  return {
+    current_page: Number(query.get("page") ?? 1),
+    next_page: null,
+    total_pages: 1,
+    total_records: mutashabihatGroups(request).length,
+    per_page: Number(query.get("per_page") ?? 10),
+  };
+};
+
 export const handlers = [
   // OAuth2 token endpoint for authentication.
   //
@@ -1157,6 +1308,37 @@ export const handlers = [
             },
           ],
         },
+      });
+    },
+  ),
+
+  http.get(
+    "https://apis.quran.foundation/content/api/v4/mutashabihat/by_key/:verse_key",
+    ({ params, request }) => {
+      return HttpResponse.json({
+        verse_id: 10,
+        verse_key: params.verse_key,
+        groups: mutashabihatGroups(request),
+        pagination: mutashabihatPagination(request),
+      });
+    },
+  ),
+
+  http.get(
+    "https://apis.quran.foundation/content/api/v4/mutashabihat/groups",
+    ({ request }) => {
+      return HttpResponse.json({
+        groups: mutashabihatGroups(request),
+        pagination: mutashabihatPagination(request),
+      });
+    },
+  ),
+
+  http.get(
+    "https://apis.quran.foundation/content/api/v4/mutashabihat/groups/:id",
+    ({ params, request }) => {
+      return HttpResponse.json({
+        group: { ...mutashabihatGroup(request), id: Number(params.id) },
       });
     },
   ),
